@@ -1,0 +1,1048 @@
+function get_sets()
+	AccIndex = 1
+	AccArray = {"LowACC","MidACC","HighACC","Crit"} 
+	IdleIndex = 1
+	IdleArray = {'Movement', 'Regen'} -- Default Idle Set Is Movement --
+	Armor = 'None'
+	define_roll_values()
+	warning = false
+	Lock_Main = 'ON' -- Set Default Lock Main Weapon ON or OFF Here --
+	AutoGunWS = "Leaden Salute" -- Set Auto Gun WS Here --
+	AutoMode = 'OFF' -- Set Default Auto RA/ON or OFF Here --
+	AutoModeWS = 'OFF' -- Set Default Auto WS ON or OFF Here --
+	QDTP = 'OFF' -- Set Default Auto WS ON or OFF Here --
+	Obi = 'ON' -- Turn Default Obi ON or OFF Here --
+	ammo_warning_limit = 10 -- Set Ammo Limit Check Here --
+	target_distance = 5 -- Set Default Distance Here --
+	select_default_macro_book() -- Change Default Macro Book At The End --	
+	
+	ACC_Shots = S{"Light Shot","Dark Shot"}
+
+	Cure_Spells = {"Cure","Cure II","Cure III","Cure IV"} -- Cure Degradation --
+	Curaga_Spells = {"Curaga","Curaga II"} -- Curaga Degradation --
+	sc_map = {SC1="CoursersRoll", SC2="DiaII", SC3="LightShot"} -- 3 Additional Binds. Can Change Whatever JA/WS/Spells You Like Here. Remember Not To Use Spaces. --
+
+	-- LockStyle --
+	send_command('wait 6;input /lockstyleset 19')
+	send_command('wait 1; exec command_aliases.txt')	
+	
+	-- Custom Keybinds --
+	-- LockStyle by Weapon --
+	
+	-- JAs --
+	send_command('bind ^b input /ja "Blade Bash" <t>')
+	send_command('bind ^k input /ja "Spectral Jig" <me>')
+	send_command('bind ^= input /ja "Meikyo Shisui" <me>')
+	send_command('bind ^- cancel Meikyo Shisui')
+	-- Keybind Swaps --
+	send_command('bind f9 gs c C1') -- ACC toggle
+	send_command('bind f10 gs c A2') -- Auto-AM Toggle
+	send_command('bind f12 gs c C17') -- Weapon Toggle
+	send_command('bind ^` gs c Z1') -- Auto Lockstyle Update	
+	
+	
+	-- Idle/Town Sets --
+	sets.Idle = {
+		head="Meghanada Visor +2",
+		body="Meg. Cuirie +2",
+		hands="Meg. Gloves +2",
+		legs={ name="Carmine Cuisses +1", augments={'Accuracy+20','Attack+12','"Dual Wield"+6',}},
+		feet="Meg. Jam. +2",
+		neck="Loricate Torque +1",
+		waist="Flume Belt",
+		left_ear="Sanare Earring",
+		right_ear="Genmei Earring",
+		left_ring="Defending Ring",
+		right_ring="Gelatinous Ring +1",
+		back="Moonbeam Cape"
+			}
+	
+	sets.Idle.Regen = {
+		head="Meghanada Visor +2",
+		body="Meg. Cuirie +2",
+		hands="Meg. Gloves +2",
+		legs={ name="Carmine Cuisses +1", augments={'Accuracy+20','Attack+12','"Dual Wield"+6',}},
+		feet="Meg. Jam. +2",
+		neck="Loricate Torque +1",
+		waist="Flume Belt",
+		left_ear="Sanare Earring",
+		right_ear="Genmei Earring",
+		left_ring="Defending Ring",
+		right_ring="Gelatinous Ring +1",
+		back="Moonbeam Cape"
+		}
+	
+	sets.Idle.Movement = set_combine(sets.Idle.Regen,{
+		head="Meghanada Visor +2",
+		body="Meg. Cuirie +2",
+		hands="Meg. Gloves +2",
+		legs={ name="Carmine Cuisses +1", augments={'Accuracy+20','Attack+12','"Dual Wield"+6',}},
+		feet="Meg. Jam. +2",
+		neck="Loricate Torque +1",
+		waist="Flume Belt",
+		left_ear="Sanare Earring",
+		right_ear="Genmei Earring",
+		left_ring="Defending Ring",
+		right_ring="Gelatinous Ring +1",
+		back="Moonbeam Cape"
+		})
+
+	-- QD Sets --
+	sets.QD = {
+		head="Mummu Bonnet +2",
+		body={ name="Lanun Frac +3", augments={'Enhances "Loaded Deck" effect',}},
+		hands={ name="Carmine Fin. Ga. +1", augments={'Rng.Atk.+20','"Mag.Atk.Bns."+12','"Store TP"+6',}},
+		legs="Mummu Kecks +2",
+		feet={ name="Lanun Bottes +3", augments={'Enhances "Wild Card" effect',}},
+		neck="Sanctity Necklace",
+		waist="Eschan Stone",
+		left_ear="Digni. Earring",
+		right_ear="Crematio Earring",
+		left_ring="Dingir Ring",
+		right_ring="Ilabrat Ring",
+		back={ name="Camulus's Mantle", augments={'AGI+20','Mag. Acc+20 /Mag. Dmg.+20','AGI+5','Weapon skill damage +10%',}}
+			}
+			
+	sets.QD.MidACC = set_combine(sets.QD,{})
+	
+	sets.QD.HighACC = set_combine(sets.QD.MidACC,{})
+	
+	sets.QD.TP = set_combine(sets.QD,{})
+
+	-- PDT/MDT Sets --
+	sets.PDT = {
+		head={ name="Adhemar Bonnet +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+		body="Malignance Tabard",
+		hands={ name="Adhemar Wrist. +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+		legs={ name="Carmine Cuisses +1", augments={'Accuracy+20','Attack+12','"Dual Wield"+6',}},
+		feet="Malignance Boots",
+		neck="Iskur Gorget",
+		waist="Reiki Yotai",
+		left_ear="Telos Earring",
+		right_ear="Cessance Earring",
+		left_ring="Ilabrat Ring",
+		right_ring="Petrov Ring",
+		back={ name="Camulus's Mantle", augments={'DEX+20','Accuracy+20 Attack+20','Accuracy+10','"Dbl.Atk."+10','Phys. dmg. taken-10%',}}
+			}
+
+	sets.MDT = set_combine(sets.PDT,{})
+
+	-- Roll Set --
+	sets.Rolls = set_combine(sets.PDT,{
+--		range={ name="Compensator", augments={'DMG:+15','AGI+15','Rng.Atk.+15',}},
+		head={ name="Lanun Tricorne +1", augments={'Enhances "Winning Streak" effect',}},
+		body={ name="Lanun Frac +3", augments={'Enhances "Loaded Deck" effect',}},
+		hands="Chasseur's Gants +1",
+		legs={ name="Carmine Cuisses +1", augments={'Accuracy+20','Attack+12','"Dual Wield"+6',}},
+		feet="Meg. Jam. +2",
+		neck="Regal Necklace",
+		waist="Fotia Belt",
+		left_ear="Etiolation Earring",
+		right_ear="Genmei Earring",
+		left_ring="Defending Ring",
+		right_ring="Luzaf's Ring",
+		back={ name="Camulus's Mantle", augments={'DEX+20','Accuracy+20 Attack+20','Accuracy+10','"Dbl.Atk."+10','Phys. dmg. taken-10%',}}
+			})
+				
+	sets.RollsProtectTP = set_combine(sets.PDT,{
+		head={ name="Lanun Tricorne +1", augments={'Enhances "Winning Streak" effect',}},
+		body={ name="Lanun Frac +3", augments={'Enhances "Loaded Deck" effect',}},
+		hands="Chasseur's Gants +1",
+		legs={ name="Carmine Cuisses +1", augments={'Accuracy+20','Attack+12','"Dual Wield"+6',}},
+		feet="Meg. Jam. +2",
+		neck="Regal Necklace",
+		waist="Fotia Belt",
+		left_ear="Etiolation Earring",
+		right_ear="Genmei Earring",
+		left_ring="Defending Ring",
+		right_ring="Luzaf's Ring",
+		back={ name="Camulus's Mantle", augments={'DEX+20','Accuracy+20 Attack+20','Accuracy+10','"Dbl.Atk."+10','Phys. dmg. taken-10%',}}
+			})			
+
+	-- Preshot --
+	sets.Preshot = {
+		body="Oshosi Vest",
+		hands={ name="Carmine Fin. Ga. +1", augments={'Rng.Atk.+20','"Mag.Atk.Bns."+12','"Store TP"+6',}},
+		legs={ name="Lanun Trews +2", augments={'Enhances "Snake Eye" effect',}},
+		feet="Meg. Jam. +2",
+		waist="Yemaya Belt",
+		right_ring="Dingir Ring",		
+		back={ name="Camulus's Mantle", augments={'"Snapshot"+10',}}
+			}		
+	
+	sets.Preshot.Flurry = set_combine(sets.Preshot,{})
+
+	sets.Preshot.FlurryII = set_combine(sets.Preshot.Flurry,{})
+
+	-- Shooting Base Set --
+	sets.Midshot = {
+		head="Mummu Bonnet +2",
+		body="Laksa. Frac +3",
+		hands="Meg. Gloves +2",
+		legs={ name="Lanun Trews +2", augments={'Enhances "Snake Eye" effect',}},
+		feet="Mummu Gamash. +2",
+		neck="Iskur Gorget",
+		waist="Yemaya Belt",
+		left_ear="Telos Earring",
+		right_ear="Enervating Earring",
+		left_ring="Ilabrat Ring",
+		right_ring="Dingir Ring",
+		back={ name="Camulus's Mantle", augments={'AGI+20','Rng.Acc.+20 Rng.Atk.+20','AGI+10','Weapon skill damage +10%',}}
+			}
+	
+	sets.Midshot.MidACC = set_combine(sets.Midshot,{})
+
+	sets.Midshot.HighACC = set_combine(sets.Midshot.MidACC,{})	
+
+	-- Death Penalty Sets --
+	sets.Midshot['Death Penalty'] = {}
+	sets.Midshot['Death Penalty'].MidACC = set_combine(sets.Midshot['Death Penalty'],{})
+	sets.Midshot['Death Penalty'].HighACC = set_combine(sets.Midshot['Death Penalty'].MidACC,{})
+
+	-- Armageddon Sets --
+	sets.Midshot.Armageddon = {}
+	sets.Midshot.Armageddon.MidACC = set_combine(sets.Midshot.Armageddon,{})
+	sets.Midshot.Armageddon.HighACC = set_combine(sets.Midshot.Armageddon.MidACC,{})
+	
+	-- Fomalhaut Sets --
+	sets.Midshot.Fomalhaut = {
+		head="Mummu Bonnet +2",
+		body="Laksa. Frac +3",
+		hands="Meg. Gloves +2",
+		legs={ name="Lanun Trews +2", augments={'Enhances "Snake Eye" effect',}},
+		feet="Mummu Gamash. +2",
+		neck="Iskur Gorget",
+		waist="Yemaya Belt",
+		left_ear="Telos Earring",
+		right_ear="Enervating Earring",
+		left_ring="Ilabrat Ring",
+		right_ring="Dingir Ring",
+		back={ name="Camulus's Mantle", augments={'AGI+20','Rng.Acc.+20 Rng.Atk.+20','AGI+10','Weapon skill damage +10%',}}
+			}
+	
+	sets.Midshot.Fomalhaut.MidACC = set_combine(sets.Midshot.Fomalhaut,{})
+	
+	sets.Midshot.Fomalhaut.HighACC = set_combine(sets.Midshot.Fomalhaut.MidACC,{})	
+
+	-- General Melee Sets --
+	sets.Melee = {
+		head={ name="Adhemar Bonnet +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+		body={ name="Adhemar Jacket +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+		hands={ name="Adhemar Wrist. +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+		legs={ name="Samnuha Tights", augments={'STR+10','DEX+10','"Dbl.Atk."+3','"Triple Atk."+3',}},
+		feet="Malignance Boots",
+		neck="Iskur Gorget",
+		waist="Windbuffet Belt +1",
+		left_ear="Telos Earring",
+		right_ear="Cessance Earring",
+		left_ring="Ilabrat Ring",
+		right_ring="Petrov Ring",
+		back={ name="Camulus's Mantle", augments={'DEX+20','Accuracy+20 Attack+20','Accuracy+10','"Dbl.Atk."+10','Phys. dmg. taken-10%',}}
+			}
+		
+	sets.Melee.MidACC = set_combine(sets.Melee,{})
+	
+	sets.Melee.HighACC = set_combine(sets.Melee.MidACC,{})
+	
+	sets.Melee.Crit = set_combine(sets.Melee.MidACC,{})	
+	
+	-- Sword Sets --
+	sets.Melee.Sword = {
+		head={ name="Adhemar Bonnet +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+		body={ name="Adhemar Jacket +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+		hands={ name="Adhemar Wrist. +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+		legs={ name="Samnuha Tights", augments={'STR+10','DEX+10','"Dbl.Atk."+3','"Triple Atk."+3',}},
+		feet="Malignance Boots",
+		neck="Iskur Gorget",
+		waist="Windbuffet Belt +1",
+		left_ear="Telos Earring",
+		right_ear="Cessance Earring",
+		left_ring="Ilabrat Ring",
+		right_ring="Petrov Ring",
+		back={ name="Camulus's Mantle", augments={'DEX+20','Accuracy+20 Attack+20','Accuracy+10','"Dbl.Atk."+10','Phys. dmg. taken-10%',}}
+			}
+		
+	sets.Melee.Sword.MidACC = set_combine(sets.Melee.Sword,{})
+	
+	sets.Melee.Sword.HighACC = set_combine(sets.Melee.Sword.MidACC,{})	
+	
+	sets.Melee.Sword.Crit = set_combine(sets.Melee.Sword.MidACC,{})	
+	
+	-- Dagger Sets --
+	sets.Melee.Dagger = {
+		head={ name="Adhemar Bonnet +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+		body={ name="Adhemar Jacket +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+		hands={ name="Adhemar Wrist. +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+		legs={ name="Samnuha Tights", augments={'STR+10','DEX+10','"Dbl.Atk."+3','"Triple Atk."+3',}},
+		feet="Mummu Gamash. +2",
+		neck="Iskur Gorget",
+		waist="Windbuffet Belt +1",
+		left_ear="Telos Earring",
+		right_ear="Cessance Earring",
+		left_ring="Ilabrat Ring",
+		right_ring="Petrov Ring",
+		back={ name="Camulus's Mantle", augments={'DEX+20','Accuracy+20 Attack+20','Accuracy+10','"Dbl.Atk."+10','Phys. dmg. taken-10%',}}
+			}
+			
+	sets.Melee.Dagger.MidACC = set_combine(sets.Melee.Dagger,{})
+	
+	sets.Melee.Dagger.HighACC = set_combine(sets.Melee.Dagger.MidACC,{})	
+	
+	sets.Melee.Dagger.Crit = set_combine(sets.Melee.Dagger.MidACC,{})	
+	
+	-- WS Base Set --
+	sets.WS = {
+		head={ name="Lanun Tricorne +3", augments={'Enhances "Winning Streak" effect',}},
+		body="Laksa. Frac +3",
+		hands="Meg. Gloves +2",
+		legs={ name="Herculean Trousers", augments={'Accuracy+25 Attack+25','Weapon skill damage +5%','AGI+10','Accuracy+4','Attack+2',}},
+		feet={ name="Lanun Bottes +3", augments={'Enhances "Wild Card" effect',}},
+		neck="Fotia Gorget",
+		waist="Fotia Belt",
+		left_ear={ name="Moonshade Earring", augments={'Accuracy+4','TP Bonus +250',}},
+		right_ear="Ishvara Earring",
+		left_ring="Karieyh Ring",
+		right_ring="Regal Ring",
+		back={ name="Camulus's Mantle", augments={'AGI+20','Mag. Acc+20 /Mag. Dmg.+20','AGI+10','Weapon skill damage +10%',}},
+			}
+
+	-- Savage Blade Sets --
+	sets.WS["Savage Blade"] = {
+		head={ name="Lilitu Headpiece", augments={'STR+9','DEX+9','Attack+13','Weapon skill damage +2%',}},
+		body="Laksa. Frac +3",
+		hands="Meg. Gloves +2",
+		legs={ name="Samnuha Tights", augments={'STR+10','DEX+10','"Dbl.Atk."+3','"Triple Atk."+3',}},
+		feet={ name="Lanun Bottes +3", augments={'Enhances "Wild Card" effect',}},
+		neck="Caro Necklace",
+		waist="Prosilio Belt +1",
+		left_ear={ name="Moonshade Earring", augments={'Attack+4','TP Bonus +250',}},
+		right_ear="Ishvara Earring",
+		left_ring="Ilabrat Ring",
+		right_ring="Petrov Ring",
+		back={ name="Camulus's Mantle", augments={'STR+20','Accuracy+20 Attack+20','STR+10','Weapon skill damage +10%','Phys. dmg. taken-10%',}},
+			}
+	
+	sets.WS["Savage Blade"].MidACC = set_combine(sets.WS["Savage Blade"],{})
+	
+	sets.WS["Savage Blade"].HighACC = set_combine(sets.WS["Savage Blade"].MidACC,{})		
+	
+	-- Last Stand Sets --
+	sets.WS["Last Stand"] = {
+		head={ name="Lanun Tricorne +3", augments={'Enhances "Winning Streak" effect',}},
+		body="Laksa. Frac +3",
+		hands="Meg. Gloves +2",
+		legs={ name="Herculean Trousers", augments={'Accuracy+25 Attack+25','Weapon skill damage +5%','AGI+10','Accuracy+4','Attack+2',}},
+		feet={ name="Lanun Bottes +3", augments={'Enhances "Wild Card" effect',}},
+		neck="Fotia Gorget",
+		waist="Fotia Belt",
+		left_ear={ name="Moonshade Earring", augments={'Accuracy+4','TP Bonus +250',}},
+		right_ear="Ishvara Earring",
+		left_ring="Karieyh Ring",
+		right_ring="Regal Ring",
+		back={ name="Camulus's Mantle", augments={'AGI+20','Mag. Acc+20 /Mag. Dmg.+20','AGI+10','Weapon skill damage +10%',}},
+			}
+	
+	sets.WS["Last Stand"].MidACC = set_combine(sets.WS["Last Stand"],{})
+	
+	sets.WS["Last Stand"].HighACC = set_combine(sets.WS["Last Stand"].MidACC,{})
+	
+	-- Detonator Sets --
+	sets.WS["Detonator"] = {
+		head={ name="Lanun Tricorne +3", augments={'Enhances "Winning Streak" effect',}},
+		body="Laksa. Frac +3",
+		hands="Meg. Gloves +2",
+		legs={ name="Herculean Trousers", augments={'Accuracy+25 Attack+25','Weapon skill damage +5%','AGI+10','Accuracy+4','Attack+2',}},
+		feet={ name="Lanun Bottes +3", augments={'Enhances "Wild Card" effect',}},
+		neck="Fotia Gorget",
+		waist="Fotia Belt",
+		left_ear={ name="Moonshade Earring", augments={'Accuracy+4','TP Bonus +250',}},
+		right_ear="Ishvara Earring",
+		left_ring="Karieyh Ring",
+		right_ring="Regal Ring",
+		back={ name="Camulus's Mantle", augments={'AGI+20','Mag. Acc+20 /Mag. Dmg.+20','AGI+10','Weapon skill damage +10%',}},
+			}
+	
+	sets.WS["Detonator"].MidACC = set_combine(sets.WS["Detonator"],{})
+	
+	sets.WS["Detonator"].HighACC = set_combine(sets.WS["Detonator"].MidACC,{})	
+
+	-- Wildfire Sets --
+	sets.WS.Wildfire = {
+		ammo="Chrono Bullet",
+		head="Pixie Hairpin +1",
+		body="Laksa. Frac +3",
+		hands={ name="Carmine Fin. Ga. +1", augments={'Rng.Atk.+20','"Mag.Atk.Bns."+12','"Store TP"+6',}},
+		legs={ name="Herculean Trousers", augments={'INT+3','Mag. Acc.+20','Weapon skill damage +4%','Accuracy+12 Attack+12','Mag. Acc.+16 "Mag.Atk.Bns."+16',}},
+		feet={ name="Lanun Bottes +3", augments={'Enhances "Wild Card" effect',}},
+		neck="Sanctity Necklace",
+		waist="Eschan Stone",
+		left_ear={ name="Moonshade Earring", augments={'Attack+4','TP Bonus +250',}},
+		right_ear="Friomisi Earring",
+		left_ring="Ilabrat Ring",
+		right_ring="Dingir Ring",
+		back={ name="Camulus's Mantle", augments={'AGI+20','Mag. Acc+20 /Mag. Dmg.+20','AGI+5','Weapon skill damage +10%',}}
+			}
+	
+	sets.WS.Wildfire.MidACC = set_combine(sets.WS.Wildfire,{})
+	
+	sets.WS.Wildfire.HighACC = set_combine(sets.WS.Wildfire.MidACC,{})
+	
+	sets.WS.Wildfire.Weather = set_combine(sets.WS.Wildfire.MidACC,{})
+
+	-- Leaden Salute Sets --
+	sets.WS['Leaden Salute'] = {
+		ammo="Chrono Bullet",
+		head="Pixie Hairpin +1",
+		body={ name="Lanun Frac +3", augments={'Enhances "Loaded Deck" effect',}},
+		hands={ name="Carmine Fin. Ga. +1", augments={'Rng.Atk.+20','"Mag.Atk.Bns."+12','"Store TP"+6',}},
+		legs={ name="Herculean Trousers", augments={'INT+3','Mag. Acc.+20','Weapon skill damage +4%','Accuracy+12 Attack+12','Mag. Acc.+16 "Mag.Atk.Bns."+16',}},
+		feet={ name="Lanun Bottes +3", augments={'Enhances "Wild Card" effect',}},
+		neck="Sanctity Necklace",
+		waist="Eschan Stone",
+		left_ear={ name="Moonshade Earring", augments={'Attack+4','TP Bonus +250',}},
+		right_ear="Friomisi Earring",
+		left_ring="Ilabrat Ring",
+		right_ring="Dingir Ring",
+		back={ name="Camulus's Mantle", augments={'AGI+20','Mag. Acc+20 /Mag. Dmg.+20','AGI+5','Weapon skill damage +10%',}}
+			}
+	
+	sets.WS['Leaden Salute'].MidACC = set_combine(sets.WS['Leaden Salute'],{})
+	
+	sets.WS['Leaden Salute'].Weather = set_combine(sets.WS['Leaden Salute'],{waist="Anrin Obi"})
+
+	-- Elemental Obi --
+	sets.Obi = {}
+	sets.Obi.Lightning = {}
+	sets.Obi.Water = {}
+	sets.Obi.Fire = {}
+	sets.Obi.Ice = {}
+	sets.Obi.Wind = {}
+	sets.Obi.Earth = {}
+	sets.Obi.Light = {}
+	sets.Obi.Dark = {waist="Anrin Obi"}
+
+	-- JA Sets --
+	sets.JA = {}
+	
+	sets.JA["Double-Up"] = set_combine(sets.Rolls,{})
+	
+	sets.JA["Random Deal"] = {body="Lanun Frac +3"}
+	sets.JA.Fold = {hands="Lanun Gauntlets +1"}
+	sets.JA["Snake Eye"] = {legs="Lanun Trews +2"}
+	sets.JA["Wild Card"] = {feet="Lanun Bottes +3"}
+
+	-- Waltz Set --
+	sets.Waltz = {}
+
+	sets.Precast = {}
+	--Fastcast Set --
+	sets.Precast.FastCast = {head={ name="Carmine Mask +1", augments={'Accuracy+20','Mag. Acc.+12','"Fast Cast"+4',}},
+    body="Dread Jupon",
+    hands={ name="Leyline Gloves", augments={'Accuracy+15','Mag. Acc.+15','"Mag.Atk.Bns."+15','"Fast Cast"+3',}},
+    legs={ name="Carmine Cuisses +1", augments={'Accuracy+20','Attack+12','"Dual Wield"+6',}},
+    feet={ name="Carmine Greaves +1", augments={'HP+80','MP+80','Phys. dmg. taken -4',}},
+    neck="Voltsurge Torque",
+    waist="Tempus Fugit",
+    left_ear="Loquac. Earring",
+    right_ear="Infused Earring",
+    left_ring="Kishar Ring",
+    right_ring="Prolix Ring",
+    back="Moonlight Cape"
+		}
+
+	sets.Midcast = {}
+	-- Magic Haste Set --
+	sets.Midcast.Haste = set_combine(sets.PDT,{})
+
+	-- Cure Set --
+	sets.Midcast.Cure = {}
+end
+
+function pretarget(spell,action)
+	if spell.action_type == 'Magic' and buffactive.silence then -- Auto Use Echo Drops If You Are Silenced --
+		cancel_spell()
+		send_command('input /item "Echo Drops" <me>')
+	elseif spell.type == "CorsairRoll" and buffactive[spell.english] then -- Change Any Rolls To Double-Up When You Have A Roll Up --
+		cancel_spell()
+		send_command('doubleup')
+	elseif spell.english == "Seigan" and buffactive.Seigan then -- Change Seigan To Third Eye If Seigan Is On --
+		cancel_spell()
+		send_command('ThirdEye')
+	elseif spell.english == "Meditate" and player.tp > 2900 then -- Cancel Meditate If TP Is Above 2900 --
+		cancel_spell()
+		add_to_chat(123, spell.name .. ' Canceled: ' .. player.tp)
+	elseif spell.action_type == 'Ranged Attack' then
+		if spell.target.distance > 24.9 then -- Cancel Ranged Attack If You Are Out Of Range --
+			cancel_spell()
+			add_to_chat(123, spell.name..' Canceled: [Out of Range]')
+			return
+		else
+			if AutoModeWS == 'ON' and not buffactive.amnesia then -- Auto WS/Triple Shot --
+				if player.tp >= 1000 then
+					cancel_spell()
+					autoWS()
+				elseif windower.ffxi.get_ability_recasts()[84] < 1 then
+					cancel_spell()
+					send_command('TripleShot')
+				end
+			end
+		end
+	elseif spell.type == 'WeaponSkill' and player.status == 'Engaged' then
+		if spell.skill == 'Marksmanship' then
+			if spell.target.distance > 16+target_distance then
+				cancel_spell()
+				add_to_chat(123, spell.name..' Canceled: [Out of Range]')
+				return
+			end
+		else
+			if spell.target.distance > target_distance then
+				cancel_spell()
+				add_to_chat(123, spell.name..' Canceled: [Out of Range]')
+				return
+			end
+		end
+	end
+end
+
+function precast(spell,action)
+	if spell.action_type == 'Ranged Attack' or spell.type == "WeaponSkill" then
+		if player.equipment.ammo == "Animikii Bullet" then -- Cancel Ranged Attack or WS If You Have Animikii Bullet Equipped --
+			cancel_spell()
+			add_to_chat(123, spell.name .. ' Canceled: [Animikii Bullet Equipped!]')
+			return
+		else
+			local check_ammo
+			local check_ammo_count = 1
+			if spell.action_type == 'Ranged Attack' then
+				check_ammo = player.equipment.ammo
+				if player.equipment.ammo == 'empty' or player.inventory[check_ammo].count <= check_ammo_count then
+					add_to_chat(123, spell.name..' Canceled: [Out of Ammo]')
+					cancel_spell()
+					return
+				else
+					if buffactive[581] then
+						equip(sets.Preshot.FlurryII)
+					elseif buffactive[265] then
+						equip(sets.Preshot.Flurry)
+					else 				
+						equip(sets.Preshot)
+					end	
+					if player.inventory[check_ammo].count <= ammo_warning_limit and player.inventory[check_ammo].count > 1 and not warning then
+						add_to_chat(8, '***** [Low Ammo Warning!] *****')
+						warning = true
+					elseif player.inventory[check_ammo].count > ammo_warning_limit and warning then
+						warning = false
+					end
+				end
+			elseif spell.type == "WeaponSkill" then
+				if player.tp <1000 then
+					cancel_spell()
+					add_to_chat(123,'Unable To Use WeaponSkill: [Not enough TP...]')
+					return		
+				else
+					equipSet = sets.WS
+					if equipSet[spell.english] then
+						equipSet = equipSet[spell.english]
+					end
+					if equipSet[AccArray[AccIndex]] then
+						equipSet = equipSet[AccArray[AccIndex]]
+					end
+					if buffactive['Reive Mark'] then -- Equip Ygnas's Resolve +1 During Reive --
+						equipSet = set_combine(equipSet,{neck="Ygnas's Resolve +1"})
+					end
+					if spell.english == "Last Stand" and (player.tp > 2990 or buffactive.Sekkanoki) then 
+						equipSet = set_combine(equipSet,{})
+					end
+					if spell.english == "Leaden Salute" then
+						if world.day_element == 'Dark' or world.weather_element == 'Dark' then
+						equipSet = set_combine(equipSet,sets.Obi[spell.element])
+						end
+					end	
+					if spell.english == "Wildfire" then
+						if world.weather_element == 'Fire' or world.day_element == 'Fire' then
+						equipSet = set_combine(equipSet,sets.Obi[spell.element])
+						end
+					end						
+					equip(equipSet)
+				end
+			end
+		end
+	elseif spell.type == "JobAbility" then
+		if sets.JA[spell.english] then
+			equip(sets.JA[spell.english])
+			if spell.english == "Snake Eye" then -- Auto Double-Up After You Use Snake Eye --
+				send_command('@wait 1;input /ja Double-Up <me>')
+			end
+		end
+	elseif spell.type == "CorsairRoll" or spell.english == "Double-Up" then
+		if player.tp > 999 then
+			equip(sets.RollsProtectTP)
+		else 
+			equip(sets.Rolls)
+		end
+		if spell.english == "Tactician's Roll" then -- Change Tactician's Roll Equipment Here --
+			equip({body="Chasseur's Frac +1"})
+		elseif spell.english == "Caster's Roll" then -- Change Caster's Roll Equipment Here --
+			equip({legs="Chas. Culottes +1"})
+		elseif spell.english == "Courser's Roll" then -- Change Courser's Roll Equipment Here --
+			equip({feet="Chass. Bottes +1"})
+		elseif spell.english == "Blitzer's Roll" then -- Change Blitzer's Roll Equipment Here --
+			equip({head="Chass. Tricorne +1"})
+		elseif spell.english == "Allies' Roll" then -- Change Allies' Roll Equipment Here --
+			equip({hands="Chasseur's Gants +1"})
+		end
+	elseif spell.type == "CorsairShot" then
+		equipSet = sets.QD
+		if ACC_Shots:contains(spell.english) then
+			equipSet = sets.QD.HighACC
+		elseif QDTP == 'ON' then
+			equipSet = sets.QD.TP
+		else
+			if equipSet[AccArray[AccIndex]] then
+				equipSet = equipSet[AccArray[AccIndex]]
+			end
+			if not ACC_Shots:contains(spell.english) and (world.day_element == spell.element or world.weather_element == spell.element) and sets.Obi[spell.element] and Obi == 'ON' then -- Use Obi Toggle To Unlock Elemental Obi --
+				equipSet = set_combine(equipSet,sets.Obi[spell.element])
+			end
+		end
+		equip(equipSet)
+	elseif spell.action_type == 'Magic' then
+		if spell.english == 'Utsusemi: Ni' then
+			if buffactive['Copy Image (3)'] then
+				cancel_spell()
+				add_to_chat(123, spell.name .. ' Canceled: [3 Images]')
+				return
+			else
+				equip(sets.Precast.FastCast)
+			end
+		else
+			equip(sets.Precast.FastCast)
+		end
+	elseif spell.type == "Waltz" then
+		refine_waltz(spell,action)
+		equip(sets.Waltz)
+	elseif spell.english == 'Spectral Jig' and buffactive.Sneak then
+		cast_delay(0.2)
+		send_command('cancel Sneak')
+	end
+end
+
+function midcast(spell,action)
+	if spell.action_type == 'Ranged Attack' then
+		equipSet = sets.Midshot
+		if equipSet[player.equipment.range] then
+			equipSet = equipSet[player.equipment.range]
+		end
+		if equipSet[AccArray[AccIndex]] then
+			equipSet = equipSet[AccArray[AccIndex]]
+		end
+		if buffactive["Triple Shot"] then
+			equipSet = set_combine(equipSet,{body="Chasseur's Frac +1"})
+		end
+		equip(equipSet)
+	elseif spell.action_type == 'Magic' then
+		if spell.english:startswith('Cur') and spell.english ~= "Cursna" then
+			equip(sets.Midcast.Cure)
+		elseif spell.english == "Stoneskin" then
+			if buffactive.Stoneskin then
+				send_command('@wait 2.8;cancel stoneskin')
+			end
+			equip(sets.Midcast.Stoneskin)
+		elseif spell.english == "Sneak" then
+			if spell.target.name == player.name and buffactive['Sneak'] then
+				send_command('cancel sneak')
+			end
+			equip(sets.Midcast.Haste)
+		elseif spell.english:startswith('Utsusemi') then
+			if spell.english == 'Utsusemi: Ichi' and (buffactive['Copy Image'] or buffactive['Copy Image (2)'] or buffactive['Copy Image (3)']) then
+				send_command('@wait 1.7;cancel Copy Image*')
+			end
+			equip(sets.Midcast.Haste)
+		elseif spell.english == 'Monomi: Ichi' then
+			if buffactive['Sneak'] then
+				send_command('@wait 1.7;cancel sneak')
+			end
+			equip(sets.Midcast.Haste)
+		else
+			equip(sets.Midcast.Haste)
+		end
+	end
+end
+
+function aftercast(spell,action)
+--	if spell.action_type == 'Ranged Attack' and AutoMode == 'ON' then
+--		autoRA()
+--	else
+--		status_change(player.status)
+--	end
+	if not spell.interrupted then
+		if spell.type == "WeaponSkill" then
+			send_command('wait 0.2;gs c TP')
+		elseif spell.type == 'CorsairRoll' then
+			display_roll_info(spell)
+		elseif spell.english == 'Light Shot' then -- Sleep Countdown --
+			send_command('wait 50;input /echo '..spell.name..' Effect: [WEARING OFF IN 10 SEC.];wait 10;input /echo '..spell.name..' Effect: [OFF]')
+		end
+	end
+	status_change(player.status)
+end
+
+function status_change(new,old)
+	check_equip_lock()
+	if Armor == 'PDT' then
+		equip(sets.PDT)
+	elseif Armor == 'MDT' then
+		equip(sets.MDT)
+	elseif new == 'Engaged' then
+		equipSet = sets.Melee
+		if equipSet[AccArray[AccIndex]] then
+			equipSet = equipSet[AccArray[AccIndex]]
+		end
+		if buffactive['Reive Mark'] then -- Equip Ygnas's Resolve +1 During Reive --
+			equipSet = set_combine(equipSet,{neck="Ygnas's Resolve +1"})
+		end
+		if world.area:endswith('Adoulin') then
+			equipSet = set_combine(equipSet,{body="Councilor's Garb"})
+		end
+		equip(equipSet)
+	elseif new == 'Idle' then
+		equip(sets.Idle[IdleArray[IdleIndex]])
+	elseif new == 'Resting' then
+		equip(sets.Resting)
+	end
+end
+
+function buff_change(buff,gain)
+	buff = string.lower(buff)
+	if buff == "aftermath: lv.3" then -- AM3 Timer/Countdown --
+		if gain then
+			send_command('timers create "Aftermath: Lv.3" 180 down;wait 150;input /echo Aftermath: Lv.3 [WEARING OFF IN 30 SEC.];wait 15;input /echo Aftermath: Lv.3 [WEARING OFF IN 15 SEC.];wait 5;input /echo Aftermath: Lv.3 [WEARING OFF IN 10 SEC.]')
+		else
+			send_command('timers delete "Aftermath: Lv.3"')
+			add_to_chat(123,'AM3: [OFF]')
+		end
+	elseif buff == 'weakness' then -- Weakness Timer --
+		if gain then
+			send_command('timers create "Weakness" 300 up')
+		else
+			send_command('timers delete "Weakness"')
+		end
+	end
+	if not midaction() then
+		status_change(player.status)
+	end
+end
+
+-- In Game: //gs c (command), Macro: /console gs c (command), Bind: gs c (command) --
+function self_command(command)
+	if command == 'C1' then -- Accuracy Level Toggle --
+		AccIndex = (AccIndex % #AccArray) + 1
+		status_change(player.status)
+		add_to_chat(158,'Accuracy Level: ' .. AccArray[AccIndex])
+	elseif command == 'C5' then -- Auto Update Gear Toggle --
+		status_change(player.status)
+		add_to_chat(158,'Auto Update Gear')
+	elseif command == 'C3' then -- Obi Toggle --
+		if Obi == 'ON' then
+			Obi = 'OFF'
+			add_to_chat(123,'Obi: [OFF]')
+		else
+			Obi = 'ON'
+			add_to_chat(158,'Obi: [ON]')
+		end
+		status_change(player.status)
+	elseif command == 'QDTP' then -- QuickDraw TP Toggle --
+		if QDTP == 'ON' then
+			QDTP = 'OFF'
+			add_to_chat(123,'QDTP Mode: [Disabled]')
+		else
+			QDTP = 'ON'
+			add_to_chat(158,'QDTP Mode: [Enabled]')
+		end
+		status_change(player.status)		
+	elseif command == 'pdt' then -- PDT Toggle --
+		if Armor == 'PDT' then
+			Armor = 'None'
+			add_to_chat(123,'PDT Set: [Unlocked]')
+		else
+			Armor = 'PDT'
+			add_to_chat(158,'PDT Set: [Locked]')
+		end
+		status_change(player.status)
+	elseif command == 'C15' then -- MDT Toggle --
+		if Armor == 'MDT' then
+			Armor = 'None'
+			add_to_chat(123,'MDT Set: [Unlocked]')
+		else
+			Armor = 'MDT'
+			add_to_chat(158,'MDT Set: [Locked]')
+		end
+		status_change(player.status)
+	elseif command == 'C17' then -- Lock Main Weapon Toggle --
+		if Lock_Main == 'ON' then
+			Lock_Main = 'OFF'
+			add_to_chat(123,'Main Weapon: [Unlocked]')
+		else
+			Lock_Main = 'ON'
+			add_to_chat(158,'Main Weapon: [Locked]')
+		end
+		status_change(player.status)
+	elseif command == 'C8' then -- Distance Toggle --
+		if player.target.distance then
+			target_distance = math.floor(player.target.distance*10)/10
+			add_to_chat(158,'Distance: '..target_distance)
+		else
+			add_to_chat(123,'No Target Selected')
+		end
+	elseif command == 'C6' then -- Idle Toggle --
+		IdleIndex = (IdleIndex % #IdleArray) + 1
+		status_change(player.status)
+		add_to_chat(158,'Idle Set: ' .. IdleArray[IdleIndex])
+	elseif command == 'C2' then -- Auto RA/WS Toggle. *Don't Rely On This. It Isn't As Fast As Shooting Manually. It Is Mainly For AFK or When You Dualbox* --
+		if AutoMode == 'ON' then
+			AutoMode = 'OFF'
+			add_to_chat(123,'Auto Mode: [OFF]')
+		else
+			AutoMode = 'ON'
+			add_to_chat(158,'Auto Mode: [ON]')
+		end
+	elseif command == 'TP' then
+		add_to_chat(158,'TP Return: ['..tostring(player.tp)..']')
+	elseif command:match('^SC%d$') then
+		send_command('//' .. sc_map[command])
+	end
+end
+
+function check_equip_lock() -- Lock Equipment Here --
+	if player.equipment.left_ring == "Warp Ring" or player.equipment.left_ring == "Capacity Ring" or player.equipment.right_ring == "Warp Ring" or player.equipment.right_ring == "Capacity Ring" then
+		disable('ring1','ring2')
+	elseif player.equipment.back == "Mecisto. Mantle" or player.equipment.back == "Aptitude Mantle +1" or player.equipment.back == "Aptitude Mantle" then
+		disable('back')
+	elseif Lock_Main == 'ON' then
+		disable('main','sub')
+	else
+		enable('main','sub','ring1','ring2','back')
+	end
+end
+
+--function autoRA() -- Make Auto RA Delay Adjustment Here --
+--	local delay = '2.2'
+--	if spell.type == "WeaponSkill" then
+--		delay = '2.25'
+--	else
+--		if buffactive["Courser's Roll"] then
+--			delay = '0.7'
+--		elseif buffactive["Flurry II"] then -- Flurry II --
+--			delay = '0.5'
+--		else
+--			delay = '1.05'
+--		end
+--	end
+--	send_command('@wait '..delay..'; input /ra <t>')
+--end
+
+function autoWS()
+	send_command('input /ws "'..AutoGunWS..'" <t>')
+end
+
+function define_roll_values()
+	rolls = {
+		CorsairsRoll	= {lucky=5, unlucky=9, bonus="Experience Points"},
+		NinjaRoll		= {lucky=4, unlucky=8, bonus="Evasion"},
+		HuntersRoll		= {lucky=4, unlucky=8, bonus="Accuracy"},
+		ChaosRoll		= {lucky=4, unlucky=8, bonus="Attack"},
+		MagussRoll		= {lucky=2, unlucky=6, bonus="Magic Defense"},
+		HealersRoll		= {lucky=3, unlucky=7, bonus="Cure Potency Received"},
+		PuppetRoll		= {lucky=4, unlucky=8, bonus="Pet Magic Accuracy/Attack"},
+		ChoralRoll		= {lucky=2, unlucky=6, bonus="Spell Interruption Rate"},
+		MonksRoll		= {lucky=3, unlucky=7, bonus="Subtle Blow"},
+		BeastRoll		= {lucky=4, unlucky=8, bonus="Pet Attack"},
+		SamuraiRoll		= {lucky=2, unlucky=6, bonus="Store TP"},
+		EvokersRoll		= {lucky=5, unlucky=9, bonus="Refresh"},
+		RoguesRoll		= {lucky=5, unlucky=9, bonus="Critical Hit Rate"},
+		WarlocksRoll	= {lucky=4, unlucky=8, bonus="Magic Accuracy"},
+		FightersRoll	= {lucky=5, unlucky=9, bonus="Double Attack Rate"},
+		DrachenRoll		= {lucky=3, unlucky=7, bonus="Pet Accuracy"},
+		GallantsRoll	= {lucky=3, unlucky=7, bonus="Defense"},
+		WizardsRoll		= {lucky=5, unlucky=9, bonus="Magic Attack"},
+		DancersRoll		= {lucky=3, unlucky=7, bonus="Regen"},
+		ScholarsRoll	= {lucky=2, unlucky=6, bonus="Conserve MP"},
+		BoltersRoll		= {lucky=3, unlucky=9, bonus="Movement Speed"},
+		CastersRoll		= {lucky=2, unlucky=7, bonus="Fast Cast"},
+		CoursersRoll	= {lucky=3, unlucky=9, bonus="Snapshot"},
+		BlitzersRoll	= {lucky=4, unlucky=9, bonus="Attack Delay"},
+		TacticiansRoll	= {lucky=5, unlucky=8, bonus="Regain"},
+		AlliessRoll		= {lucky=3, unlucky=10, bonus="Skillchain Damage"},
+		MisersRoll		= {lucky=5, unlucky=7, bonus="Save TP"},
+		CompanionsRoll	= {lucky=2, unlucky=10, bonus="Pet Regain and Regen"},
+		AvengersRoll	= {lucky=4, unlucky=8, bonus="Counter Rate"}
+		}
+end
+
+function display_roll_info(spell)
+	rollinfo = rolls[(string.gsub((string.gsub(spell.english, "%'+", "")), "%s+", ""))]
+	if rollinfo then
+		add_to_chat(158, spell.english..' = '..rollinfo.bonus..'. Lucky Roll is '..
+		tostring(rollinfo.lucky)..', Unlucky Roll is '..tostring(rollinfo.unlucky)..'.')
+	end
+end
+
+function refine_waltz(spell,action)
+	if spell.type ~= 'Waltz' then
+		return
+	end
+
+	if spell.name == "Healing Waltz" or spell.name == "Divine Waltz" or spell.name == "Divine Waltz II" then
+		return
+	end
+
+	local newWaltz = spell.english
+			
+	local missingHP = 0
+	local targ
+
+	if spell.target.type == "SELF" then
+		targ = alliance[1][1]
+		missingHP = player.max_hp - player.hp
+	elseif spell.target.isallymember then
+		targ = find_player_in_alliance(spell.target.name)
+		local est_max_hp = targ.hp / (targ.hpp/100)
+		missingHP = math.floor(est_max_hp - targ.hp)
+	end
+
+	if targ then
+		if player.sub_job == 'DNC' then
+			if missingHP < 40 then
+				add_to_chat(123,'Full HP!')
+				cancel_spell()
+				return
+			elseif missingHP < 150 then
+				newWaltz = 'Curing Waltz'
+			elseif missingHP < 300 then
+				newWaltz = 'Curing Waltz II'
+			else
+				newWaltz = 'Curing Waltz III'
+			end
+		else
+			return
+		end
+	end
+
+	local waltzTPCost = {['Curing Waltz'] = 20,['Curing Waltz II'] = 35,['Curing Waltz III'] = 50,['Curing Waltz IV'] = 65,['Curing Waltz V'] = 80}
+	local tpCost = waltzTPCost[newWaltz]
+	local downgrade
+
+	if player.tp < tpCost and not buffactive.trance then		
+		if player.tp < 20 then
+			add_to_chat(123, 'Insufficient TP ['..tostring(player.tp)..']. Cancelling.')
+			cancel_spell()
+			return
+		elseif player.tp < 35 then
+			newWaltz = 'Curing Waltz'
+		elseif player.tp < 50 then
+			newWaltz = 'Curing Waltz II'
+		elseif player.tp < 65 then
+			newWaltz = 'Curing Waltz III'
+		elseif player.tp < 80 then
+			newWaltz = 'Curing Waltz IV'
+		end
+		downgrade = 'Insufficient TP ['..tostring(player.tp)..']. Downgrading to '..newWaltz..'.'
+	end
+
+	if newWaltz ~= spell.english then
+		send_command('wait 0.03;input /ja "'..newWaltz..'" '..tostring(spell.target.raw))
+		if downgrade then
+			add_to_chat(8, downgrade)
+		end
+		cancel_spell()
+		return
+	end
+
+	if missingHP > 0 then
+		add_to_chat(8,'Trying to cure '..tostring(missingHP)..' HP using '..newWaltz..'.')
+	end
+end
+
+function find_player_in_alliance(name)
+	for i,v in ipairs(alliance) do
+		for k,p in ipairs(v) do
+			if p.name == name then
+				return p
+			end
+		end
+	end
+end
+
+function actualCost(originalCost)
+	if buffactive["Penury"] then
+		return originalCost*.5
+	elseif buffactive["Light Arts"] then
+		return originalCost*.9
+	else
+		return originalCost
+	end
+end
+
+function degrade_spell(spell,degrade_array)
+	spell_index = table.find(degrade_array,spell.name)
+	if spell_index>1 then
+		new_spell = degrade_array[spell_index - 1]
+		change_spell(new_spell,spell.target.raw)
+		add_to_chat(8,spell.name..' Canceled: ['..player.mp..'/'..player.max_mp..'MP::'..player.mpp..'%] Casting '..new_spell..' instead.')
+	end
+end
+
+function change_spell(spell_name,target)
+	cancel_spell()
+	send_command('//'..spell_name..' '..target)
+end
+
+function sub_job_change(newSubjob, oldSubjob)
+	select_default_macro_book()
+end
+
+function set_macro_page(set,book)
+	if not tonumber(set) then
+		add_to_chat(123,'Error setting macro page: Set is not a valid number ('..tostring(set)..').')
+		return
+	end
+	if set < 1 or set > 10 then
+		add_to_chat(123,'Error setting macro page: Macro set ('..tostring(set)..') must be between 1 and 10.')
+		return
+	end
+
+	if book then
+		if not tonumber(book) then
+			add_to_chat(123,'Error setting macro page: book is not a valid number ('..tostring(book)..').')
+			return
+		end
+		if book < 1 or book > 20 then
+			add_to_chat(123,'Error setting macro page: Macro book ('..tostring(book)..') must be between 1 and 20.')
+			return
+		end
+		send_command('@input /macro book '..tostring(book)..';wait .1;input /macro set '..tostring(set))
+	else
+		send_command('@input /macro set '..tostring(set))
+	end
+end
+
+function select_default_macro_book()
+	-- Default macro set/book
+	if player.sub_job == 'SAM' then
+		set_macro_page(3, 3)
+	elseif player.sub_job == 'WHM' then
+		set_macro_page(3, 3)
+	elseif player.sub_job == 'DNC' then
+		set_macro_page(3, 3)
+	elseif player.sub_job == 'NIN' then
+		set_macro_page(3, 3)
+	elseif player.sub_job == 'RDM' then
+		set_macro_page(3, 3)
+	elseif player.sub_job == 'WAR' then
+		set_macro_page(3, 3)
+	elseif player.sub_job == 'DRG' then
+		set_macro_page(3, 3)
+	else
+		set_macro_page(1, 5)
+	end
+end

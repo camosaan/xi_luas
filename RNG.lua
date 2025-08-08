@@ -1,0 +1,1515 @@
+-- Original: Motenten / Modified: Arislan
+-- Haste/DW Detection Requires Gearinfo Addon
+
+-------------------------------------------------------------------------------------------------------------------
+--  Keybinds
+-------------------------------------------------------------------------------------------------------------------
+
+--  Modes:      [ F9 ]              Cycle Offense Modes
+--              [ CTRL+F9 ]         Cycle Hybrid Modes
+--              [ ALT+F9 ]          Cycle Ranged Modes
+--              [ WIN+F9 ]          Cycle Weapon Skill Modes
+--              [ F10 ]             Emergency -PDT Mode
+--              [ ALT+F10 ]         Toggle Kiting Mode
+--              [ F11 ]             Emergency -MDT Mode
+--              [ F12 ]             Update Current Gear / Report Current Status
+--              [ CTRL+F12 ]        Cycle Idle Modes
+--              [ ALT+F12 ]         Cancel Emergency -PDT/-MDT Mode
+--              [ WIN+C ]           Toggle Capacity Points Mode
+--
+--  Abilities:  [ CTRL+NumLock ]    Double Shot
+--              [ CTRL+Numpad/ ]    Berserk/Meditate
+--              [ CTRL+Numpad* ]    Warcry/Sekkanoki
+--              [ CTRL+Numpad- ]    Aggressor/Third Eye
+--
+--  Spells:     [ WIN+, ]           Utsusemi: Ichi
+--              [ WIN+. ]           Utsusemi: Ni
+--
+--  Weapons:    [ WIN+E/R ]         Cycles between available Weapon Sets
+--              [ WIN+W ]           Toggle Ranged Weapon Lock
+--
+--  WS:         [ CTRL+Numpad7 ]    Trueflight
+--              [ CTRL+Numpad8 ]    Last Stand
+--              [ CTRL+Numpad4 ]    Wildfire
+--
+--  RA:         [ Numpad1 ]         Ranged Attack
+--
+--
+--              (Global-Binds.lua contains additional non-job-related keybinds)
+
+
+-------------------------------------------------------------------------------------------------------------------
+-- Setup functions for this job.  Generally should not be modified.
+-------------------------------------------------------------------------------------------------------------------
+
+-- Initialization function for this job file.
+function get_sets()
+    mote_include_version = 2
+
+    -- Load and initialize the include file.
+    include('Mote-Include.lua')
+end
+
+
+-- Setup vars that are user-independent.  state.Buff vars initialized here will automatically be tracked.
+function job_setup()
+    state.Buff.Barrage = buffactive.Barrage or false
+    state.Buff.Camouflage = buffactive.Camouflage or false
+    state.Buff['Unlimited Shot'] = buffactive['Unlimited Shot'] or false
+    state.Buff['Velocity Shot'] = buffactive['Velocity Shot'] or false
+    state.Buff['Double Shot'] = buffactive['Double Shot'] or false
+
+    state.DualWield = M(false, 'Dual Wield III')
+
+    -- Whether a warning has been given for low ammo
+    state.warned = M(false)
+
+    lockstyleset = 100
+end
+
+-------------------------------------------------------------------------------------------------------------------
+-- User setup functions for this job.  Recommend that these be overridden in a sidecar file.
+-------------------------------------------------------------------------------------------------------------------
+
+-- Setup vars that are user-dependent.  Can override this function in a sidecar file.
+function user_setup()
+    state.OffenseMode:options('STP', 'Normal', 'LowAcc', 'MidAcc', 'HighAcc')
+    state.HybridMode:options('Normal', 'DT')
+    state.RangedMode:options('STP', 'Normal', 'Acc', 'HighAcc', 'Critical')
+    state.WeaponskillMode:options('Normal', 'Acc')
+    state.IdleMode:options('Normal', 'DT')
+
+    state.WeaponSet = M{['description']='Weapon Set', 'Annihilator', 'Fomalhaut', 'Gandiva', 'Gastraphetes', 'GastraKC', 'Yoichinoyumi', 'Armageddon', 'Dolichenus', 'Naegling', 'Fail-not'}
+    state.CP = M(false, "Capacity Points Mode")
+    state.WeaponLock = M(false, 'Weapon Lock')
+
+    gear.RAbullet = "Chrono Bullet"
+    gear.WSbullet = "Chrono Bullet"
+    gear.ACCbullet = "Eradicating Bullet"
+    gear.MAbullet = "Chrono Bullet"
+    options.ammo_warning_limit = 10
+
+    -- Additional local binds
+    --include('Global-Binds.lua') -- OK to remove this line
+    --include('Global-GEO-Binds.lua') -- OK to remove this line
+
+    --if player.sub_job == 'NIN' or player.sub_job == 'DNC' then
+        --send_command('lua l gearinfo')
+    --end
+
+    send_command('bind ^` input /ja "Velocity Shot" <me>')
+    send_command ('bind @` input /ja "Scavenge" <me>')
+
+    if player.sub_job == 'DNC' then
+        send_command('bind ^, input /ja "Spectral Jig" <me>')
+        send_command('unbind ^.')
+    else
+        send_command('bind ^, input /item "Silent Oil" <me>')
+        send_command('bind ^. input /item "Prism Powder" <me>')
+    end
+
+    send_command('bind numpad4 gs c toggle CP')
+    send_command('bind numpad2 gs c cycleback WeaponSet')
+    send_command('bind numpad3 gs c cycle WeaponSet')
+    send_command('bind numpad6 gs c toggle WeaponLock')
+
+    send_command('bind ^numlock input /ja "Double Shot" <me>')
+
+    if player.sub_job == 'WAR' then
+        send_command('bind ^numpad/ input /ja "Berserk" <me>')
+        send_command('bind ^numpad* input /ja "Warcry" <me>')
+        send_command('bind ^numpad- input /ja "Aggressor" <me>')
+    elseif player.sub_job == 'SAM' then
+        send_command('bind ^numpad/ input /ja "Meditate" <me>')
+        send_command('bind ^numpad* input /ja "Sekkanoki" <me>')
+        send_command('bind ^numpad- input /ja "Third Eye" <me>')
+    end
+
+    --send_command('bind ^numpad7 input /ws "Trueflight" <t>')
+    --send_command('bind ^numpad8 input /ws "Last Stand" <t>')
+   -- send_command('bind ^numpad4 input /ws "Wildfire" <t>')
+    --send_command('bind ^numpad6 input /ws "Coronach" <t>')
+    --send_command('bind ^numpad2 input /ws "Sniper Shot" <t>')
+    --send_command('bind ^numpad3 input /ws "Numbing Shot" <t>')
+
+    send_command('bind numpad1 input /ra <t>')
+
+    select_default_macro_book()
+    set_lockstyle()
+
+    Haste = 0
+    DW_needed = 0
+    DW = false
+    moving = false
+    update_combat_form()
+    determine_haste_group()
+end
+
+
+-- Called when this job file is unloaded (eg: job change)
+function user_unload()
+    send_command('unbind f9')
+    send_command('unbind ^f9')
+    send_command('unbind ^`')
+    send_command('unbind !`')
+    send_command('unbind @`')
+    send_command('unbind ^,')
+    send_command('unbind @f')
+    send_command('unbind @c')
+    send_command('unbind @w')
+    send_command('unbind @e')
+    send_command('unbind @r')
+    send_command('unbind ^numlock')
+    send_command('unbind ^numpad/')
+    send_command('unbind ^numpad*')
+    send_command('unbind ^numpad-')
+    send_command('unbind ^numpad7')
+    send_command('unbind ^numpad8')
+    send_command('unbind ^numpad4')
+    send_command('unbind ^numpad6')
+    send_command('unbind ^numpad2')
+    send_command('unbind ^numpad3')
+    send_command('unbind numpad0')
+
+    send_command('unbind #`')
+    send_command('unbind #1')
+    send_command('unbind #2')
+    send_command('unbind #3')
+    send_command('unbind #4')
+    send_command('unbind #5')
+    send_command('unbind #6')
+    send_command('unbind #7')
+    send_command('unbind #8')
+    send_command('unbind #9')
+    send_command('unbind #0')
+
+    if player.sub_job == 'NIN' or player.sub_job == 'DNC' then
+        send_command('lua u gearinfo')
+    end
+
+end
+
+
+-- Set up all gear sets.
+function init_gear_sets()
+
+    ------------------------------------------------------------------------------------------------
+    ---------------------------------------- Precast Sets ------------------------------------------
+    ------------------------------------------------------------------------------------------------
+
+    -- Precast sets to enhance JAs
+    sets.precast.JA['Eagle Eye Shot'] = {legs="Arc. Braccae +3"}
+    sets.precast.JA['Bounty Shot'] = {hands="Amini Glovelettes",}
+    sets.precast.JA['Camouflage'] = {body="Orion Jerkin +3"}
+    sets.precast.JA['Scavenge'] = {feet="Orion Socks +3"}
+    sets.precast.JA['Shadowbind'] = {hands="Orion Bracers +3"}
+    sets.precast.JA['Sharpshot'] = {legs="Orion Braccae +3"}
+
+
+    -- Fast cast sets for spells
+
+    sets.precast.Waltz = {
+        body="Passion Jacket",
+        neck="Phalaina Locket",
+        ring1="Asklepian Ring",
+        waist="Gishdubar Sash",
+        }
+
+    sets.precast.Waltz['Healing Waltz'] = {}
+
+    sets.precast.FC = {
+        head="Carmine Mask +1", --14
+        body= "Samnuha coat", --8
+        hands="Leyline Gloves", --8
+        legs="Rawhide Trousers", --5
+        feet="Carmine Greaves +1", --8
+        neck="Orunmila's Torque", --5
+        ear1="Loquacious Earring", --2
+        ear2="Enchntr. Earring +1", --2
+        ring1="Weather. Ring", --6(4)
+        waist="Rumination Sash",
+        }
+
+    sets.precast.FC.Utsusemi = set_combine(sets.precast.FC, {
+        body="Passion Jacket",
+        ring2="Lebeche Ring",
+        })
+
+
+    -- (10% Snapshot, 5% Rapid from Merits)
+    sets.precast.RA = {
+        --ammo=gear.RAbullet,
+		neck="Scout's Gorget +2",
+        head= "Orion Beret +3", --0/18
+        body="Amini Caban +1",
+        hands="Carmine Fin. Ga. +1", --8/11
+        legs="Osh. Trousers +1", --12/0
+        feet="Meg. Jam. +2", --10/0
+        back={ name="Belenus's Cape", augments={'"Snapshot"+10',}}, --10/0
+        waist="Impulse Belt", --0/5
+      } --63/16
+
+    sets.precast.RA.Flurry1 = set_combine(sets.precast.RA, {
+        body="Amini Caban +1",
+        }) --47/16
+
+    sets.precast.RA.Flurry2 = set_combine(sets.precast.RA.Flurry1, {
+        head="Orion Beret +3", --0/18
+        feet="Arcadian Socks +3", --0/10
+        waist="Yemaya Belt", --3/0
+		legs="Pursuer's Pants",
+        }) --30/49
+
+    ------------------------------------------------------------------------------------------------
+    ------------------------------------- Weapon Skill Sets ----------------------------------------
+    ------------------------------------------------------------------------------------------------
+
+    sets.precast.WS = {
+        head="Orion Beret +3",
+     body="Nyame Mail",
+    hands="Meg. Gloves +2",
+    legs={ name="Arc. Braccae +3", augments={'Enhances "Eagle Eye Shot" effect',}},
+    feet="Nyame Sollerets",
+    neck="Scout's Gorget +2",
+    waist="Fotia Belt",
+    ear1="Ishvara Earring",
+    ear2="Moonshade Earring", 
+    left_ring="Regal Ring",
+    right_ring="Epaminondas's Ring",
+      back={ name="Belenus's Cape", augments={'AGI+20','Rng.Acc.+20 Rng.Atk.+20','AGI+10','Weapon skill damage +10%',}},
+        }
+
+    sets.precast.WS.Acc = set_combine(sets.precast.WS, {
+        --ammo=gear.ACCbullet,
+        feet="Orion Socks +3",
+        neck="Combatant's Torque",
+        ear2="Telos Earring",
+        waist="Kwahu Kachina Belt +1",
+        })
+
+    sets.precast.WS['Apex Arrow'] = set_combine(sets.precast.WS, {
+	head="Orion Beret +3",
+           body={ name="Herculean Vest", augments={'Rng.Acc.+24 Rng.Atk.+24','Weapon skill damage +3%','DEX+7','Rng.Acc.+8','Rng.Atk.+13',}},
+    hands="Meg. Gloves +2",
+    legs={ name="Arc. Braccae +3", augments={'Enhances "Eagle Eye Shot" effect',}},
+    feet="Orion Socks +3",
+    neck={ name="Scout's Gorget +2", augments={'Path: A',}},
+    waist="Fotia Belt",
+    left_ear="Ishvara Earring",
+    right_ear="Telos Earring",
+    left_ring="Regal Ring",
+    right_ring="Epaminondas's Ring",
+    back={ name="Belenus's Cape", augments={'AGI+20','Rng.Acc.+20 Rng.Atk.+20','Rng.Acc.+10','Weapon skill damage +10%',}},
+        })
+
+    sets.precast.WS['Apex Arrow'].Acc = set_combine(sets.precast.WS['Apex Arrow'], {
+        feet="Orion Socks +3",
+        ear2="Telos Earring",
+        waist="Kwahu Kachina Belt +1",
+        })
+
+    sets.precast.WS['Jishnu\'s Radiance'] = set_combine(sets.precast.WS, {
+        head="Orion Beret +3",
+    body="Abnoba Kaftan",
+    hands="Kobo Kote",
+    legs={ name="Arc. Braccae +3", augments={'Enhances "Eagle Eye Shot" effect',}},
+    feet="Thereoid Greaves",
+    neck={ name="Scout's Gorget +2", augments={'Path: A',}},
+    waist="Fotia Belt",
+    left_ear="Ishvara Earring",
+    right_ear="Mache Earring +1",
+    left_ring="Regal Ring",
+    right_ring="Begrudging Ring",
+    back={ name="Belenus's Cape", augments={'AGI+20','Rng.Acc.+20 Rng.Atk.+20','Rng.Acc.+10','Weapon skill damage +10%',}},
+        })
+
+    sets.precast.WS['Jishnu\'s Radiance'].Acc = set_combine(sets.precast.WS['Jishnu\'s Radiance'], {
+        head="Orion Beret +3",
+    body="Abnoba Kaftan",
+    hands="Kobo Kote",
+    legs={ name="Arc. Braccae +3", augments={'Enhances "Eagle Eye Shot" effect',}},
+    feet="Thereoid Greaves",
+    neck={ name="Scout's Gorget +2", augments={'Path: A',}},
+    waist="Fotia Belt",
+    left_ear="Ishvara Earring",
+    right_ear="Mache Earring +1",
+    left_ring="Regal Ring",
+    right_ring="Begrudging Ring",
+    back={ name="Belenus's Cape", augments={'AGI+20','Rng.Acc.+20 Rng.Atk.+20','Rng.Acc.+10','Weapon skill damage +10%',}},
+        })
+
+    sets.precast.WS["Last Stand"] = set_combine(sets.precast.WS, {
+        --neck="Fotia Gorget",
+        })
+
+    sets.precast.WS['Last Stand'].Acc = set_combine(sets.precast.WS['Last Stand'], {
+        --ammo=gear.ACCbullet,
+        --legs=gear.Adhemar_C_legs,
+        --feet="Orion Socks +3",
+        --neck="Scout's Gorget +2",
+        --ear2="Telos Earring",
+        --right_ring="Longshot Ring",
+        --waist="Kwahu Kachina Belt +1",
+        })
+
+    sets.precast.WS["Coronach"] = set_combine(sets.precast.WS['Last Stand'], {
+        ear2="Sherida Earring",
+        })
+
+    sets.precast.WS["Coronach"].Acc = set_combine(sets.precast.WS['Coronach'], {
+        ear2="Telos Earring",
+        })
+	
+	sets.precast.WS['Namas arrow'] = {	
+		head="Orion Beret +3",
+    body={ name="Herculean Vest", augments={'Rng.Acc.+24 Rng.Atk.+24','Weapon skill damage +3%','DEX+7','Rng.Acc.+8','Rng.Atk.+13',}},
+    hands="Meg. Gloves +2",
+    legs={ name="Arc. Braccae +3", augments={'Enhances "Eagle Eye Shot" effect',}},
+    feet={ name="Arcadian Socks +3", augments={'Enhances "Stealth Shot" effect',}},
+    neck={ name="Scout's Gorget +2", augments={'Path: A',}},
+    waist="Fotia Belt",
+    left_ear="Ishvara Earring",
+    right_ear="Sherida Earring",
+    left_ring="Regal Ring",
+    right_ring="Epaminondas's Ring",
+    back={ name="Belenus's Cape", augments={'AGI+20','Rng.Acc.+20 Rng.Atk.+20','Weapon skill damage +10%',}},
+   }
+   
+    sets.precast.WS['Trueflight'] = {
+        --ammo=gear.MAbullet,
+        head="Nyame Helm",
+    --body="Malignance tabard",
+	body="Nyame Mail", --"Cohort Cloak +1", Macc
+    hands="Nyame Gauntlets",
+    legs="Nyame Flanchard",
+    feet="Nyame Sollerets",
+    neck="Scout's Gorget +2",
+	--neck="Fotia gorget",
+    waist="Eschan Stone",
+    left_ear="Friomisi Earring",
+    right_ear="Moonshade Earring",
+    right_ring="Dingir Ring", --Epaminondas?
+    left_ring="Weather. Ring",
+     back={ name="Belenus's Cape", augments={'AGI+20','Mag. Acc+20 /Mag. Dmg.+20','AGI+10','Weapon skill damage +10%',}},
+        }
+
+    --sets.precast.WS["Trueflight"].FullTP = {ear1="Crematio Earring", waist="Svelt. Gouriz +1"}
+    sets.precast.WS['Wildfire'] = set_combine(sets.precast.WS['Trueflight'], {ring1="Regal Ring"})
+
+    sets.precast.WS['Evisceration'] = {
+        head=gear.Adhemar_B_head,
+        body="Abnoba Kaftan",
+        hands="Mummu Wrists +2",
+        legs="Samnuha Tights",
+        feet={ name="Herculean Boots", augments={'"Dbl.Atk."+4','Magic Damage +13','Crit.hit rate+4','Accuracy+19 Attack+19','Mag. Acc.+17 "Mag.Atk.Bns."+17',}},
+        neck="Fotia Gorget",
+        ear2="Mache Earring +1",
+        ring1="Begrudging Ring",
+        ring2="Mummu Ring",
+        back={ name="Belenus's Cape", augments={'STR+20','Accuracy+20 Attack+20','STR+10','Weapon skill damage +10%','Damage taken-4%',}},
+        waist="Fotia Belt",
+        }
+		
+		sets.precast.WS['Savage Blade'] = {
+        head="Nyame Helm", --"Orion Beret +3",atkcap
+    body="Nyame Mail",
+    hands="Meg. Gloves +2",
+    legs="Nyame Flanchard",
+    feet="Nyame Sollerets",
+    neck="Fotia Gorget",
+    waist="Sailfi Belt +1",
+    left_ear="Ishvara Earring",
+    right_ear="Sherida Earring",
+    left_ring="Regal Ring",
+    right_ring="Epaminondas's Ring",
+    back={ name="Belenus's Cape", augments={'AGI+20','Rng.Acc.+20 Rng.Atk.+20','Weapon skill damage +10%',}},
+        }
+		
+		sets.precast.WS['Decimation'] = {
+        head="Orion Beret +3",
+    body={ name="Adhemar Jacket +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+    hands="Meg. Gloves +2",
+    legs="Meg. Chausses +2",
+    feet={ name="Herculean Boots", augments={'Attack+14','"Triple Atk."+4','DEX+8','Accuracy+5',}},
+    neck="Fotia Gorget",
+    waist="Fotia Belt",
+    left_ear="Brutal Earring",
+    right_ear="Sherida Earring",
+    ring1="Regal Ring",
+    right_ring="Epaminondas's Ring",
+    back={ name="Belenus's Cape", augments={'STR+20','Accuracy+20 Attack+20','STR+10','Weapon skill damage +10%','Damage taken-4%',}},
+        }
+
+    sets.precast.WS['Evisceration'].Acc = set_combine(sets.precast.WS['Evisceration'], {
+        head="Dampening Tam",
+        body=gear.Adhemar_B_body,
+        legs=gear.Herc_WS_legs,
+        ring1="Regal Ring",
+        })
+
+    sets.precast.WS['Rampage'] = set_combine(sets.precast.WS['Evisceration'], {feet=gear.Herc_TA_feet})
+    sets.precast.WS['Rampage'].Acc = sets.precast.WS['Evisceration'].Acc
+
+
+    ------------------------------------------------------------------------------------------------
+    ---------------------------------------- Midcast Sets ------------------------------------------
+    ------------------------------------------------------------------------------------------------
+
+    -- Fast recast for spells
+
+    sets.midcast.FastRecast = sets.precast.FC
+
+    sets.midcast.SpellInterrupt = {
+        legs="Carmine Cuisses +1", --20
+        ring1="Evanescence Ring", --5
+        waist="Rumination Sash", --10
+        }
+
+    sets.midcast.Utsusemi = sets.midcast.SpellInterrupt
+
+    -- Ranged sets
+
+    sets.midcast.RA = {
+       -- ammo=gear.RAbullet,
+        head={ name="Arcadian Beret +3", augments={'Enhances "Recycle" effect',}},
+    body="Nisroch Jerkin",
+    hands="Malignance Gloves",
+    legs="Malignance Tights", --Adhemar?
+    feet="Malignance Boots",
+    neck="Iskur Gorget",
+    waist="Kwahu Kachina Belt +1",
+    right_ear="Telos Earring",
+    left_ear="Dedition Earring",
+    left_ring="Regal Ring",
+    right_ring="Ilabrat Ring",
+   back={ name="Belenus's Cape", augments={'AGI+20','Rng.Acc.+20 Rng.Atk.+20','AGI+10','"Store TP"+10','Phys. dmg. taken-10%',}},
+        }
+
+    sets.midcast.RA.Acc = set_combine(sets.midcast.RA, {
+        --ammo=gear.ACCbullet,
+        head={ name="Arcadian Beret +3", augments={'Enhances "Recycle" effect',}},
+    body="Orion Jerkin +3",
+    hands="Malignance gloves",
+    legs={ name="Adhemar Kecks +1", augments={'AGI+12','"Rapid Shot"+13','Enmity-6',}},
+    feet={ name="Arcadian Socks +3", augments={'Enhances "Stealth Shot" effect',}},
+    neck="Scout's Gorget +2",
+    waist="K. Kachina Belt +1",
+    right_ear="Telos Earring",
+    left_ear="Enervating Earring",
+    left_ring="Regal Ring",
+    right_ring="Cacoethic Ring +1",
+    back={ name="Belenus's Cape", augments={'AGI+20','Rng.Acc.+20 Rng.Atk.+20','AGI+10','"Store TP"+10','Phys. dmg. taken-10%',}},
+        })
+
+    sets.midcast.RA.HighAcc = set_combine(sets.midcast.RA.Acc, {
+        head="Orion Beret +3",
+    body="Orion Jerkin +3",
+    hands="Malignance gloves",
+    legs="Malignance tights",
+    feet="Orion socks +3",
+    neck="Scout's Gorget +2",
+    waist="Kwahu Kachina Belt +1",
+    left_ear="Enervating Earring",
+    right_ear="Telos Earring",
+    left_ring="Regal Ring",
+    right_ring="Cacoethic Ring +1",
+        })
+
+    sets.midcast.RA.Critical = set_combine(sets.midcast.RA, {
+        head="Meghanada Visor +2",
+        body="Mummu Jacket +2",
+        hands="Kobo Kote",
+        legs="Mummu Kecks +2",
+        feet="Arcadian socks +3",
+        ring1="Begrudging Ring",
+        ring2="Mummu Ring",
+        waist="Kwahu Kachina Belt +1",
+        })
+
+    sets.midcast.RA.STP = set_combine(sets.midcast.RA, {
+         head={ name="Arcadian Beret +3", augments={'Enhances "Recycle" effect',}},
+    body="Malignance Tabard",
+    hands="Malignance Gloves",
+    legs="Ikenga's Trousers",
+    feet="Malignance Boots",
+    neck="Iskur Gorget",
+    waist="Yemaya Belt",
+    left_ear="Dedition Earring",
+    right_ear="Telos Earring",
+    left_ring="Crepuscular Ring",
+    right_ring="Chirich Ring +1",
+    back={ name="Belenus's Cape", augments={'AGI+20','Rng.Acc.+20 Rng.Atk.+20','AGI+10','"Store TP"+10','Phys. dmg. taken-10%',}},
+        })
+
+    sets.DoubleShot = {
+	head={ name="Arcadian Beret +3", augments={'Enhances "Recycle" effect',}},
+    body={ name="Arc. Jerkin +3", augments={'Enhances "Snapshot" effect',}},
+    hands="Oshosi Gloves",
+    legs="Osh. Trousers +1",
+    feet="Osh. Leggings +1",
+    neck="Iskur Gorget",
+    waist="Yemaya Belt",
+    left_ear="Dedition Earring",
+    right_ear="Telos Earring",
+    left_ring="Crepuscular Ring",
+    right_ring="Ilabrat Ring",
+    back={ name="Belenus's Cape", augments={'AGI+20','Rng.Acc.+20 Rng.Atk.+20','AGI+10','"Store TP"+10','Phys. dmg. taken-10%',}},
+        } --14
+
+
+    ------------------------------------------------------------------------------------------------
+    ----------------------------------------- Idle Sets --------------------------------------------
+    ------------------------------------------------------------------------------------------------
+
+    sets.resting = {}
+
+    -- Idle sets
+    sets.idle = {
+        --ammo=gear.RAbullet,
+    head="Malignance Chapeau",
+    body="Nisroch Jerkin",
+    hands="Malignance Gloves",
+    legs="Malignance Tights",
+    feet="Jute Boots +1",
+    neck="Bathy Choker +1",
+    waist="Flume Belt +1",
+    left_ear="Infused Earring",
+    right_ear="Odnowa Earring +1",
+    left_ring="Defending Ring",
+    right_ring="Gelatinous Ring +1",
+    back={ name="Belenus's Cape", augments={'AGI+20','Rng.Acc.+20 Rng.Atk.+20','AGI+10','"Store TP"+10','Phys. dmg. taken-10%',}},
+        }
+
+    sets.idle.DT = set_combine(sets.idle, {
+    head="Nyame Helm",
+    body="Nyame Mail",
+    hands="Nyame Gauntlets",
+    legs="Nyame Flanchard",
+    feet="Nyame Sollerets",
+    neck="Warder's Charm +1",
+    waist="Carrier's Sash",
+    left_ear="Eabani Earring",
+    right_ear="Odnowa Earring +1",
+    left_ring="Defending Ring",
+    right_ring="Vengeful Ring",
+    --back="Belenus's Cape", needs defensive augs
+        })
+
+    sets.idle.Town = set_combine(sets.idle, {
+        --ammo=gear.ACCbullet,
+    main={ name="Malevolence", augments={'INT+9','Mag. Acc.+10','"Mag.Atk.Bns."+9','"Fast Cast"+4',}},
+    sub={ name="Malevolence", augments={'INT+7','"Mag.Atk.Bns."+5','"Fast Cast"+3',}},
+    range={ name="Gastraphetes", augments={'Path: A',}},
+    ammo="Quelling Bolt",
+    head="Orion Beret +3",
+    body="Orion Jerkin +3",
+    hands="Orion Bracers +3",
+    legs={ name="Carmine Cuisses +1", augments={'Accuracy+20','Attack+12','"Dual Wield"+6',}},
+    feet="Orion Socks +3",
+    neck={ name="Scout's Gorget +2", augments={'Path: A',}},
+    waist="Quelling B. Quiver",
+    left_ear="Tuisto Earring",
+    right_ear="Odnowa Earring +1",
+    left_ring="Regal Ring",
+    right_ring="Defending Ring",
+    back={ name="Belenus's Cape", augments={'AGI+20','Rng.Acc.+20 Rng.Atk.+20','Rng.Acc.+10','"Store TP"+10','Phys. dmg. taken-10%',}},
+        })
+
+
+    ------------------------------------------------------------------------------------------------
+    ---------------------------------------- Defense Sets ------------------------------------------
+    ------------------------------------------------------------------------------------------------
+
+    sets.defense.PDT = sets.idle.DT
+    sets.defense.MDT = sets.idle.DT
+
+    sets.Kiting = {legs="Carmine Cuisses +1"}
+
+
+    ------------------------------------------------------------------------------------------------
+    ---------------------------------------- Engaged Sets ------------------------------------------
+    ------------------------------------------------------------------------------------------------
+
+    -- Engaged sets
+
+    -- Variations for TP weapon and (optional) offense/defense modes.  Code will fall back on previous
+    -- sets if more refined versions aren't defined.
+    -- If you create a set with both offense and defense modes, the offense mode should be first.
+    -- EG: sets.engaged.Dagger.Accuracy.Evasion
+
+    sets.engaged = {
+       head={ name="Adhemar Bonnet +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+    body={ name="Adhemar Jacket +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+    hands={ name="Adhemar Wrist. +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+    legs={ name="Carmine Cuisses +1", augments={'Accuracy+20','Attack+12','"Dual Wield"+6',}},
+    feet={ name="Herculean Boots", augments={'Accuracy+18','"Dual Wield"+1','Phalanx +2','Accuracy+8 Attack+8',}},
+    neck="Clotharius Torque",
+    waist="Windbuffet Belt +1",
+    left_ear="Telos Earring",
+    right_ear="Mache Earring +1",
+    left_ring="Chirich Ring +1",
+    right_ring="Epona's Ring",
+   back={ name="Belenus's Cape", augments={'STR+20','Accuracy+20 Attack+20','STR+10','Weapon skill damage +10%','Damage taken-4%',}},
+        }
+
+    sets.engaged.LowAcc = set_combine(sets.engaged, {
+   head="Malignance Chapeau",
+    body={ name="Adhemar Jacket +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+    hands="Malignance Gloves",
+    legs="Meg. Chausses +2",
+    feet="Malignance Boots",
+    neck="Lissome Necklace",
+    waist="Dynamic Belt +1",
+    left_ear="Telos Earring",
+    right_ear="Mache Earring +1",
+    left_ring="Chirich Ring +1",
+    right_ring="Chirich Ring +1",
+   back={ name="Belenus's Cape", augments={'STR+20','Accuracy+20 Attack+20','STR+10','Weapon skill damage +10%','Damage taken-4%',}},
+       })
+
+    sets.engaged.MidAcc = set_combine(sets.engaged.LowAcc, {
+   head="Malignance Chapeau",
+    body={ name="Adhemar Jacket +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+    hands="Malignance Gloves",
+    legs="Meg. Chausses +2",
+    feet="Malignance Boots",
+    neck="Lissome Necklace",
+    waist="Dynamic Belt +1",
+    left_ear="Telos Earring",
+    right_ear="Mache Earring +1",
+    left_ring="Chirich Ring +1",
+    right_ring="Chirich Ring +1",
+    back={ name="Belenus's Cape", augments={'STR+20','Accuracy+20 Attack+20','STR+10','Weapon skill damage +10%','Damage taken-4%',}},
+        })
+
+    sets.engaged.HighAcc = set_combine(sets.engaged.MidAcc, {
+   head="Malignance Chapeau",
+    body={ name="Adhemar Jacket +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+    hands="Malignance Gloves",
+    legs="Meg. Chausses +2",
+    feet="Malignance Boots",
+    neck="Lissome Necklace",
+    waist="Dynamic Belt +1",
+    left_ear="Telos Earring",
+    right_ear="Mache Earring +1",
+    left_ring="Chirich Ring +1",
+    right_ring="Chirich Ring +1",
+    back={ name="Belenus's Cape", augments={'STR+20','Accuracy+20 Attack+20','STR+10','Weapon skill damage +10%','Damage taken-4%',}},
+        })
+
+    sets.engaged.STP = set_combine(sets.engaged, {
+   head="Malignance Chapeau",
+    body={ name="Adhemar Jacket +1", augments={'DEX+12','AGI+12','Accuracy+20',}},
+    hands="Malignance Gloves",
+    legs="Meg. Chausses +2",
+    feet="Malignance Boots",
+    neck="Lissome Necklace",
+    waist="Dynamic Belt +1",
+    left_ear="Telos Earring",
+    right_ear="Mache Earring +1",
+    left_ring="Chirich Ring +1",
+    right_ring="Chirich Ring +1",
+    back={ name="Belenus's Cape", augments={'STR+20','Accuracy+20 Attack+20','STR+10','Weapon skill damage +10%','Damage taken-4%',}},
+        })
+
+    -- * DNC Subjob DW Trait: +15%
+    -- * NIN Subjob DW Trait: +25%
+
+    -- No Magic Haste (74% DW to cap)
+    sets.engaged.DW = {
+        head=gear.Adhemar_B_head,
+        body=gear.Adhemar_B_body, --6
+        hands=gear.Adhemar_B_hands, --Floral Gauntlets
+        legs="Carmine Cuisses +1", --6
+        feet=gear.Taeon_DW_feet, --9
+        neck="Iskur Gorget",
+        ear1="Suppanomimi", --5
+        ear2="Eabani Earring", --4 Brutal Earring
+        ring1="Hetairoi Ring",
+        ring2="Epona's Ring",
+        --back=gear.RNG_DW_Cape, --10
+        waist="Reiki Yotai", --7
+        } -- 37%
+
+    sets.engaged.DW.LowAcc = set_combine(sets.engaged.DW, {
+        head=gear.Herc_STP_head, --Dampening Tam
+        ring1={name="Chirich Ring +1", bag="wardrobe2"},
+        neck="Combatant's Torque",
+		})
+
+    sets.engaged.DW.MidAcc = set_combine(sets.engaged.DW.LowAcc, {
+        --hands=gear.Adhemar_A_hands,
+        ear1="Cessance Earring",
+        ear2="Telos Earring",
+        --ring1="Regal Ring",
+        ring2="Ilabrat Ring",
+        waist="Kentarch Belt +1",
+        })
+
+    sets.engaged.DW.HighAcc = set_combine(sets.engaged.DW.MidAcc, {
+        head="Carmine Mask +1",
+        feet=gear.Herc_STP_feet,
+        ear1="Cessance Earring",
+        ear2="Mache Earring +1",
+        ring1="Regal Ring",
+        ring2="Ramuh Ring +1",
+        waist="Olseni Belt",
+        })
+
+    sets.engaged.DW.STP = set_combine(sets.engaged.DW, {
+        ring1={name="Chirich Ring +1", bag="wardrobe3"},
+        ring2={name="Chirich Ring +1", bag="wardrobe4"},
+        })
+
+    -- 15% Magic Haste (67% DW to cap)
+    sets.engaged.DW.LowHaste = {
+        head=gear.Adhemar_B_head,
+        body=gear.Adhemar_B_body, --6
+        hands="Floral Gauntlets", --5
+        legs="Carmine Cuisses +1", --6
+        feet=gear.Taeon_DW_feet, --9
+        neck="Iskur Gorget",
+        ear1="Suppanomimi", --5
+        ear2="Eabani Earring", --4
+        ring1="Hetairoi Ring",
+        ring2="Epona's Ring",
+        back=gear.RNG_TP_Cape,
+        waist="Reiki Yotai", --7
+        } -- 42%
+
+    sets.engaged.DW.LowAcc.LowHaste = set_combine(sets.engaged.DW.LowHaste, {
+        head="Dampening Tam",
+        neck="Combatant's Torque",
+        ring1={name="Chirich Ring +1", bag="wardrobe3"},
+        })
+
+    sets.engaged.DW.MidAcc.LowHaste = set_combine(sets.engaged.DW.LowAcc.LowHaste, {
+        ear2="Telos Earring",
+        ring2="Ilabrat Ring",
+        waist="Kentarch Belt +1",
+        })
+
+    sets.engaged.DW.HighAcc.LowHaste = set_combine(sets.engaged.DW.MidAcc.LowHaste, {
+        head="Carmine Mask +1",
+        feet=gear.Herc_STP_feet,
+        ear1="Cessance Earring",
+        ear2="Mache Earring +1",
+        ring1="Regal Ring",
+        ring2="Ramuh Ring +1",
+        waist="Olseni Belt",
+        })
+
+    sets.engaged.DW.STP.LowHaste = set_combine(sets.engaged.DW.LowHaste, {
+        ring1={name="Chirich Ring +1", bag="wardrobe3"},
+        ring2={name="Chirich Ring +1", bag="wardrobe4"},
+        })
+
+    -- 30% Magic Haste (56% DW to cap)
+    sets.engaged.DW.MidHaste = {
+        head=gear.Adhemar_B_head,
+        body=gear.Adhemar_B_body, --6
+        hands=gear.Adhemar_B_hands,
+        legs="Samnuha Tights",
+        feet=gear.Taeon_DW_feet, --9
+        neck="Iskur Gorget",
+        ear1="Suppanomimi", --5
+        ear2="Eabani Earring", --4
+        ring1="Hetairoi Ring",
+        ring2="Epona's Ring",
+        back=gear.RNG_TP_Cape,
+        waist="Reiki Yotai", --7
+      } -- 31%
+
+    sets.engaged.DW.LowAcc.MidHaste = set_combine(sets.engaged.DW.MidHaste, {
+        head="Dampening Tam",
+        neck="Combatant's Torque",
+        ring1={name="Chirich Ring +1", bag="wardrobe3"},
+        })
+
+    sets.engaged.DW.MidAcc.MidHaste = set_combine(sets.engaged.DW.LowAcc.MidHaste, {
+        legs="Meg. Chausses +2",
+        ear2="Telos Earring",
+        ring2="Ilabrat Ring",
+        waist="Kentarch Belt +1",
+        })
+
+    sets.engaged.DW.HighAcc.MidHaste = set_combine(sets.engaged.DW.MidAcc.MidHaste, {
+        head="Carmine Mask +1",
+        legs="Carmine Cuisses +1",
+        feet=gear.Herc_STP_feet,
+        ear1="Cessance Earring",
+        ear2="Mache Earring +1",
+        ring1="Regal Ring",
+        ring2="Ramuh Ring +1",
+        waist="Olseni Belt",
+        })
+
+    sets.engaged.DW.STP.MidHaste = set_combine(sets.engaged.DW.MidHaste, {
+        ring1={name="Chirich Ring +1", bag="wardrobe3"},
+        ring2={name="Chirich Ring +1", bag="wardrobe4"},
+        })
+
+    -- 35% Magic Haste (51% DW to cap)
+    sets.engaged.DW.HighHaste = {
+        head=gear.Adhemar_B_head,
+        body=gear.Adhemar_B_body, --6
+        hands=gear.Adhemar_B_hands,
+        legs="Samnuha Tights",
+        feet=gear.Herc_TA_feet,
+        neck="Iskur Gorget",
+        ear1="Suppanomimi", --5
+        ear2="Eabani Earring", --4
+        ring1="Hetairoi Ring",
+        ring2="Epona's Ring",
+        back=gear.RNG_TP_Cape,
+        waist="Reiki Yotai", --7
+      } -- 27%
+
+    sets.engaged.DW.LowAcc.HighHaste = set_combine(sets.engaged.DW.HighHaste, {
+        head="Dampening Tam",
+        neck="Combatant's Torque",
+        ring1={name="Chirich Ring +1", bag="wardrobe3"},
+        })
+
+    sets.engaged.DW.MidAcc.HighHaste = set_combine(sets.engaged.DW.LowAcc.HighHaste, {
+        legs="Meg. Chausses +2",
+        ear2="Telos Earring",
+        ring2="Ilabrat Ring",
+        waist="Kentarch Belt +1",
+        })
+
+    sets.engaged.DW.HighAcc.HighHaste = set_combine(sets.engaged.DW.MidAcc.HighHaste, {
+        head="Carmine Mask +1",
+        legs="Carmine Cuisses +1",
+        feet=gear.Herc_STP_feet,
+        ear1="Cessance Earring",
+        ear2="Mache Earring +1",
+        ring1="Regal Ring",
+        ring2="Ramuh Ring +1",
+        waist="Olseni Belt",
+        })
+
+    sets.engaged.DW.STP.HighHaste = set_combine(sets.engaged.DW.HighHaste, {
+        ring1={name="Chirich Ring +1", bag="wardrobe3"},
+        ring2={name="Chirich Ring +1", bag="wardrobe4"},
+        })
+
+    -- 45% Magic Haste (36% DW to cap)
+    sets.engaged.DW.MaxHaste = {
+        head=gear.Adhemar_B_head,
+        body=gear.Adhemar_B_body, --6
+        hands=gear.Adhemar_B_hands,
+        legs="Samnuha Tights",
+        feet=gear.Herc_TA_feet,
+        neck="Iskur Gorget",
+        ear1="Suppanomimi", --5
+        ear2="Telos Earring",
+        ring1="Hetairoi Ring",
+        ring2="Epona's Ring",
+        back=gear.RNG_TP_Cape,
+        waist="Windbuffet Belt +1",
+        } -- 11%
+
+    sets.engaged.DW.LowAcc.MaxHaste = set_combine(sets.engaged.DW.MaxHaste, {
+        head="Dampening Tam",
+        ring1={name="Chirich Ring +1", bag="wardrobe3"},
+        waist="Kentarch Belt +1",
+        })
+
+    sets.engaged.DW.MidAcc.MaxHaste = set_combine(sets.engaged.DW.LowAcc.MaxHaste, {
+        legs="Meg. Chausses +2",
+        neck="Combatant's Torque",
+        ring2="Ilabrat Ring",
+        })
+
+    sets.engaged.DW.HighAcc.MaxHaste = set_combine(sets.engaged.DW.MidAcc.MaxHaste, {
+        head="Carmine Mask +1",
+        legs="Carmine Cuisses +1",
+        feet=gear.Herc_STP_feet,
+        ear1="Cessance Earring",
+        ear2="Mache Earring +1",
+        ring1="Regal Ring",
+        ring2="Ramuh Ring +1",
+        waist="Olseni Belt",
+        })
+
+    sets.engaged.DW.STP.MaxHaste = set_combine(sets.engaged.DW.MaxHaste, {
+        ring1={name="Chirich Ring +1", bag="wardrobe3"},
+        ring2={name="Chirich Ring +1", bag="wardrobe4"},
+        })
+
+    sets.engaged.DW.MaxHastePlus = set_combine(sets.engaged.DW.MaxHaste, {back=gear.RNG_DW_Cape})
+    sets.engaged.DW.LowAcc.MaxHastePlus = set_combine(sets.engaged.DW.LowAcc.MaxHaste, {back=gear.RNG_DW_Cape})
+    sets.engaged.DW.MidAcc.MaxHastePlus = set_combine(sets.engaged.DW.MidAcc.MaxHaste, {back=gear.RNG_DW_Cape})
+    sets.engaged.DW.HighAcc.MaxHastePlus = set_combine(sets.engaged.DW.HighAcc.MaxHaste, {back=gear.RNG_DW_Cape})
+    sets.engaged.DW.STP.MaxHastePlus = set_combine(sets.engaged.DW.STP.MaxHaste, {back=gear.RNG_DW_Cape})
+
+
+    ------------------------------------------------------------------------------------------------
+    ---------------------------------------- Hybrid Sets -------------------------------------------
+    ------------------------------------------------------------------------------------------------
+
+    sets.engaged.Hybrid = {
+        head={ name="Dampening Tam", augments={'DEX+10','Accuracy+15','Mag. Acc.+15','Quadruple Attack +3',}},
+    body="Malignance tabbard",
+    hands="Malignance gloves",
+    legs="Malignance tights",
+    feet="Meg. Jam. +2",
+    neck="Loricate Torque +1",
+    waist="Flume Belt +1",
+    left_ear="Ethereal Earring",
+    right_ear="Etiolation Earring",
+    left_ring="Defending Ring",
+    right_ring="Ilabrat Ring",
+    back="Moonlight Cape",
+        }
+
+    sets.engaged.DT = set_combine(sets.engaged, sets.engaged.Hybrid)
+    sets.engaged.LowAcc.DT = set_combine(sets.engaged.LowAcc, sets.engaged.Hybrid)
+    sets.engaged.MidAcc.DT = set_combine(sets.engaged.MidAcc, sets.engaged.Hybrid)
+    sets.engaged.HighAcc.DT = set_combine(sets.engaged.HighAcc, sets.engaged.Hybrid)
+    sets.engaged.STP.DT = set_combine(sets.engaged.STP, sets.engaged.Hybrid)
+
+    sets.engaged.DW.DT = set_combine(sets.engaged.DW, sets.engaged.Hybrid)
+    sets.engaged.DW.LowAcc.DT = set_combine(sets.engaged.DW.LowAcc, sets.engaged.Hybrid)
+    sets.engaged.DW.MidAcc.DT = set_combine(sets.engaged.DW.MidAcc, sets.engaged.Hybrid)
+    sets.engaged.DW.HighAcc.DT = set_combine(sets.engaged.DW.HighAcc, sets.engaged.Hybrid)
+    sets.engaged.DW.STP.DT = set_combine(sets.engaged.DW.STP, sets.engaged.Hybrid)
+
+    sets.engaged.DW.DT.LowHaste = set_combine(sets.engaged.DW.LowHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.LowAcc.DT.LowHaste = set_combine(sets.engaged.DW.LowAcc.LowHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.MidAcc.DT.LowHaste = set_combine(sets.engaged.DW.MidAcc.LowHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.HighAcc.DT.LowHaste = set_combine(sets.engaged.DW.HighAcc.LowHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.STP.DT.LowHaste = set_combine(sets.engaged.DW.STP.LowHaste, sets.engaged.Hybrid)
+
+    sets.engaged.DW.DT.MidHaste = set_combine(sets.engaged.DW.MidHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.LowAcc.DT.MidHaste = set_combine(sets.engaged.DW.LowAcc.MidHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.MidAcc.DT.MidHaste = set_combine(sets.engaged.DW.MidAcc.MidHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.HighAcc.DT.MidHaste = set_combine(sets.engaged.DW.HighAcc.MidHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.STP.DT.MidHaste = set_combine(sets.engaged.DW.STP.MidHaste, sets.engaged.Hybrid)
+
+    sets.engaged.DW.DT.HighHaste = set_combine(sets.engaged.DW.HighHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.LowAcc.DT.HighHaste = set_combine(sets.engaged.DW.LowAcc.HighHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.MidAcc.DT.HighHaste = set_combine(sets.engaged.DW.MidAcc.HighHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.HighAcc.DT.HighHaste = set_combine(sets.engaged.DW.HighAcc.HighHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.STP.DT.HighHaste = set_combine(sets.engaged.DW.HighHaste.STP, sets.engaged.Hybrid)
+
+    sets.engaged.DW.DT.MaxHaste = set_combine(sets.engaged.DW.MaxHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.LowAcc.DT.MaxHaste = set_combine(sets.engaged.DW.LowAcc.MaxHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.MidAcc.DT.MaxHaste = set_combine(sets.engaged.DW.MidAcc.MaxHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.HighAcc.DT.MaxHaste = set_combine(sets.engaged.DW.HighAcc.MaxHaste, sets.engaged.Hybrid)
+    sets.engaged.DW.STP.DT.MaxHaste = set_combine(sets.engaged.DW.STP.MaxHaste, sets.engaged.Hybrid)
+
+    sets.engaged.DW.DT.MaxHastePlus = set_combine(sets.engaged.DW.MaxHastePlus, sets.engaged.Hybrid)
+    sets.engaged.DW.LowAcc.DT.MaxHastePlus = set_combine(sets.engaged.DW.LowAcc.MaxHastePlus, sets.engaged.Hybrid)
+    sets.engaged.DW.MidAcc.DT.MaxHastePlus = set_combine(sets.engaged.DW.MidAcc.MaxHastePlus, sets.engaged.Hybrid)
+    sets.engaged.DW.HighAcc.DT.MaxHastePlus = set_combine(sets.engaged.DW.HighAcc.MaxHastePlus, sets.engaged.Hybrid)
+    sets.engaged.DW.STP.DT.MaxHastePlus = set_combine(sets.engaged.DW.STP.MaxHastePlus, sets.engaged.Hybrid)
+
+
+    ------------------------------------------------------------------------------------------------
+    ---------------------------------------- Special Sets ------------------------------------------
+    ------------------------------------------------------------------------------------------------
+
+    sets.buff.Barrage = {
+	head="Orion Beret +3",
+    body="Orion Jerkin +3",
+    hands="Orion Bracers +3",
+    legs={ name="Adhemar Kecks +1", augments={'AGI+12','Rng.Acc.+20','Rng.Atk.+20',}},
+    feet={ name="Arcadian Socks +3", augments={'Enhances "Stealth Shot" effect',}},
+    neck="Scout's Gorget +2",
+    waist="Kwahu Kachina Belt +1",
+    left_ear="Enervating Earring",
+    right_ear="Telos Earring",
+    left_ring="Regal Ring",
+    right_ring="Cacoethic Ring +1",
+    back={ name="Belenus's Cape", augments={'AGI+30','Rng.Acc.+20 Rng.Atk.+20','"Store TP"+10','Phys. dmg. taken-10%',}},}
+    sets.buff['Velocity Shot'] = set_combine(sets.midcast.RA, {body="Amini Caban +1", back=gear.RNG_TP_Cape})
+    sets.buff.Camouflage = {body="Orion Jerkin +3"}
+
+    sets.buff.Doom = {
+        neck="Nicander's Necklace", --20
+        --ring1={name="Eshmun's Ring", bag="wardrobe3"}, --20
+        --ring2={name="Eshmun's Ring", bag="wardrobe4"}, --20
+        waist="Gishdubar Sash", --10
+        }
+
+    sets.Obi = {waist="Hachirin-no-obi"}
+    --sets.Reive = {neck="Ygnas's Resolve +1"}
+    sets.CP = {back="Mecisto. Mantle"}
+
+    sets.Annihilator = { main="Perun +1",
+    sub="Nusku Shield", ranged="Annihilator", ammo="Chrono bullet"}
+	sets.Dolichenus = { main="Dolichenus",
+    sub="Kraken club", ranged="Sparrowhawk +2", ammo="Hauksbok arrow"}
+	sets.Naegling = { main="Naegling",
+    sub="Gleti's Knife", ranged="Anarchy +2", ammo="Hauksbok arrow"} --Sparrowhawk +2
+	sets.Fail= { main="Perun +1",
+    sub="Nusku Shield", ranged="Fail-not", ammo="Chrono Arrow"}
+	sets.Armageddon = { main="Perun +1",
+    sub="Nusku Shield", ranged="Armageddon", ammo="Chrono bullet"}
+    sets.Fomalhaut = { main="Perun +1",
+    sub="Nusku Shield", ranged="Fomalhaut", ammo="Chrono bullet"}
+	sets.Gandiva = { main="Perun +1",
+    sub="Nusku Shield", ranged="Gandiva", ammo="Chrono arrow"}
+	sets.Gastraphetes = {main={ name="Malevolence", augments={'INT+10','Mag. Acc.+10','"Mag.Atk.Bns."+10','"Fast Cast"+5',}},
+    sub={ name="Malevolence", augments={'INT+7','Mag. Acc.+3','"Mag.Atk.Bns."+5','"Fast Cast"+2',}},ranged="Gastraphetes", ammo="Quelling bolt"}
+	sets.GastraKC = {main={ name="Malevolence", augments={'INT+9','Mag. Acc.+10','"Mag.Atk.Bns."+9','"Fast Cast"+4',}},
+    sub="Kraken club", ranged="Gastraphetes", ammo="Quelling bolt"}
+	sets.Yoichinoyumi = {main="Perun +1",
+    sub={ name="Vampirism", augments={'STR+6','INT+5','"Occult Acumen"+5','DMG:+7',}}, ranged="Yoichinoyumi", ammo="Artemis's arrow"}
+
+end
+
+-------------------------------------------------------------------------------------------------------------------
+-- Job-specific hooks for standard casting events.
+-------------------------------------------------------------------------------------------------------------------
+
+-- Set eventArgs.handled to true if we don't want any automatic gear equipping to be done.
+-- Set eventArgs.useMidcastGear to true if we want midcast gear equipped on precast.
+function job_precast(spell, action, spellMap, eventArgs)
+    equip(sets[state.WeaponSet.current])
+	
+	
+	if player.tp < 1750 and spell.type == 'WeaponSkill' and player.equipment.ranged == "Sparrowhawk +2" then
+		equip({right_ear="Moonshade Earring"})
+		windower.add_to_chat(10,"Adding in Moonshade Earring for more TP:"..player.tp)
+	elseif player.tp < 2750 and spell.type == 'WeaponSkill' then
+		windower.add_to_chat(10,"Adding in Moonshade Earring for more TP:"..player.tp)
+		equip({Right_ear="Moonshade Earring"})
+	end
+
+
+
+    -- Check that proper ammo is available if we're using ranged attacks or similar.
+    if spell.action_type == 'Ranged Attack' or spell.type == 'WeaponSkill' or spell.type == 'CorsairShot' then
+        do_bullet_checks(spell, spellMap, eventArgs)
+    end
+    if spellMap == 'Utsusemi' then
+        if buffactive['Copy Image (3)'] or buffactive['Copy Image (4+)'] then
+            cancel_spell()
+            add_to_chat(123, '**!! '..spell.english..' Canceled: [3+ IMAGES] !!**')
+            eventArgs.handled = true
+            return
+        elseif buffactive['Copy Image'] or buffactive['Copy Image (2)'] then
+            send_command('cancel 66; cancel 444; cancel Copy Image; cancel Copy Image (2)')
+        end
+    end
+end
+
+function job_post_precast(spell, action, spellMap, eventArgs)
+    if spell.action_type == 'Ranged Attack' then
+--        if state.Buff['Velocity Shot'] then
+--            equip( sets.buff['Velocity Shot'])
+--        end
+        if spell.action_type == 'Ranged Attack' then
+            if flurry == 2 then
+                equip(sets.precast.RA.Flurry2)
+            elseif flurry == 1 then
+                equip(sets.precast.RA.Flurry1)
+                end
+  end
+        end
+    -- Equip obi if weather/day matches for WS.
+    if spell.type == 'WeaponSkill' then
+        if spell.english == 'Trueflight' then
+            if world.weather_element == 'Light' or world.day_element == 'Light' then
+                equip(sets.Obi)
+            end
+            if player.tp > 2900 then
+                equip(sets.precast.WS["Trueflight"].FullTP)
+            end
+        elseif spell.english == 'Wildfire' and (world.weather_element == 'Fire' or world.day_element == 'Fire') then
+            equip(sets.Obi)
+            end
+        end
+end
+
+
+-- Set eventArgs.handled to true if we don't want any automatic gear equipping to be done.
+function job_post_midcast(spell, action, spellMap, eventArgs)
+    if spell.action_type == 'Ranged Attack' then
+        if buffactive['Double Shot'] then
+            equip(sets.DoubleShot)
+        end
+        if state.Buff.Barrage then
+            equip(sets.buff.Barrage)
+        end
+--        if state.Buff['Velocity Shot'] and state.RangedMode.value == 'STP' then
+--            equip(sets.buff['Velocity Shot'])
+--        end
+    end
+end
+
+
+function job_aftercast(spell, action, spellMap, eventArgs)
+    equip(sets[state.WeaponSet.current])
+
+    if spell.english == "Shadowbind" then
+        send_command('@timers c "Shadowbind ['..spell.target.name..']" 42 down abilities/00122.png')
+    end
+end
+
+-------------------------------------------------------------------------------------------------------------------
+-- Job-specific hooks for non-casting events.
+-------------------------------------------------------------------------------------------------------------------
+
+-- Called when a player gains or loses a buff.
+-- buff == buff gained or lost
+-- gain == true if the buff was gained, false if it was lost.
+function job_buff_change(buff,gain)
+-- If we gain or lose any flurry buffs, adjust gear.
+    if S{'flurry'}:contains(buff:lower()) then
+        if not gain then
+            flurry = nil
+            add_to_chat(122, "Flurry status cleared.")
+        end
+        if not midaction() then
+            handle_equipping_gear(player.status)
+        end
+    end
+
+    if buff == "Camouflage" then
+        if gain then
+            equip(sets.buff.Camouflage)
+            disable('body')
+        else
+            enable('body')
+        end
+    end
+
+--    if buffactive['Reive Mark'] then
+--        if gain then
+--            equip(sets.Reive)
+--            disable('neck')
+--        else
+--            enable('neck')
+--        end
+--    end
+
+    if buff == "doom" then
+        if gain then
+            equip(sets.buff.Doom)
+            send_command('@input /p Doomed.')
+            disable('ring1','ring2','waist')
+        else
+            enable('ring1','ring2','waist')
+            handle_equipping_gear(player.status)
+        end
+    end
+
+end
+
+function job_state_change(stateField, newValue, oldValue)
+    if state.WeaponLock.value == true then
+        disable('ranged')
+    else
+        enable('ranged')
+    end
+
+    equip(sets[state.WeaponSet.current])
+
+end
+
+-------------------------------------------------------------------------------------------------------------------
+-- User code that supplements standard library decisions.
+-------------------------------------------------------------------------------------------------------------------
+
+-- Called by the 'update' self-command, for common needs.
+-- Set eventArgs.handled to true if we don't want automatic equipping of gear.
+function job_handle_equipping_gear(playerStatus, eventArgs)
+    update_combat_form()
+    determine_haste_group()
+end
+
+function job_update(cmdParams, eventArgs)
+    equip(sets[state.WeaponSet.current])
+    handle_equipping_gear(player.status)
+end
+
+function update_combat_form()
+    if DW == true then
+        state.CombatForm:set('DW')
+    elseif DW == false then
+        state.CombatForm:reset()
+    end
+end
+
+function customize_idle_set(idleSet)
+    if state.CP.current == 'on' then
+        equip(sets.CP)
+        disable('back')
+    else
+        enable('back')
+    end
+
+    return idleSet
+end
+
+-- Modify the default melee set after it was constructed.
+function customize_melee_set(meleeSet)
+    if state.DualWield.value == true and player.sub_job == 'NIN' then
+        meleeSet = set_combine(meleeSet, sets.LessDualWield)
+    end
+
+    return meleeSet
+end
+
+function display_current_job_state(eventArgs)
+    local cf_msg = ''
+    if state.CombatForm.has_value then
+        cf_msg = ' (' ..state.CombatForm.value.. ')'
+    end
+
+    local m_msg = state.OffenseMode.value
+    if state.HybridMode.value ~= 'Normal' then
+        m_msg = m_msg .. '/' ..state.HybridMode.value
+    end
+
+    local ws_msg = state.WeaponskillMode.value
+
+    local d_msg = 'None'
+    if state.DefenseMode.value ~= 'None' then
+        d_msg = state.DefenseMode.value .. state[state.DefenseMode.value .. 'DefenseMode'].value
+    end
+
+    local i_msg = state.IdleMode.value
+
+    local msg = ''
+    if state.Kiting.value then
+        msg = msg .. ' Kiting: On |'
+    end
+
+    add_to_chat(002, '| ' ..string.char(31,210).. 'Melee' ..cf_msg.. ': ' ..string.char(31,001)..m_msg.. string.char(31,002)..  ' |'
+        ..string.char(31,207).. ' WS: ' ..string.char(31,001)..ws_msg.. string.char(31,002)..  ' |'
+        ..string.char(31,004).. ' Defense: ' ..string.char(31,001)..d_msg.. string.char(31,002)..  ' |'
+        ..string.char(31,008).. ' Idle: ' ..string.char(31,001)..i_msg.. string.char(31,002)..  ' |'
+        ..string.char(31,002)..msg)
+
+    eventArgs.handled = true
+end
+
+-------------------------------------------------------------------------------------------------------------------
+-- Utility functions specific to this job.
+-------------------------------------------------------------------------------------------------------------------
+
+--Read incoming packet to differentiate between Haste/Flurry I and II
+windower.register_event('action',
+    function(act)
+        --check if you are a target of spell
+        local actionTargets = act.targets
+        playerId = windower.ffxi.get_player().id
+        isTarget = false
+        for _, target in ipairs(actionTargets) do
+            if playerId == target.id then
+                isTarget = true
+            end
+        end
+        if isTarget == true then
+            if act.category == 4 then
+                local param = act.param
+                if param == 845 and flurry ~= 2 then
+                    --add_to_chat(122, 'Flurry Status: Flurry I')
+                    flurry = 1
+                elseif param == 846 then
+                    --add_to_chat(122, 'Flurry Status: Flurry II')
+                    flurry = 2
+                end
+            end
+        end
+    end)
+
+function determine_haste_group()
+    classes.CustomMeleeGroups:clear()
+    if DW == true then
+        if DW_needed <= 11 then
+            classes.CustomMeleeGroups:append('MaxHaste')
+        elseif DW_needed > 11 and DW_needed <= 21 then
+            classes.CustomMeleeGroups:append('MaxHastePlus')
+        elseif DW_needed > 21 and DW_needed <= 27 then
+            classes.CustomMeleeGroups:append('HighHaste')
+        elseif DW_needed > 27 and DW_needed <= 31 then
+            classes.CustomMeleeGroups:append('MidHaste')
+        elseif DW_needed > 31 and DW_needed <= 42 then
+            classes.CustomMeleeGroups:append('LowHaste')
+        elseif DW_needed > 42 then
+            classes.CustomMeleeGroups:append('')
+        end
+    end
+end
+
+function job_self_command(cmdParams, eventArgs)
+    gearinfo(cmdParams, eventArgs)
+end
+
+function gearinfo(cmdParams, eventArgs)
+    if cmdParams[1] == 'gearinfo' then
+        if type(tonumber(cmdParams[2])) == 'number' then
+            if tonumber(cmdParams[2]) ~= DW_needed then
+            DW_needed = tonumber(cmdParams[2])
+            DW = true
+            end
+        elseif type(cmdParams[2]) == 'string' then
+            if cmdParams[2] == 'false' then
+                DW_needed = 0
+                DW = false
+              end
+        end
+        if type(tonumber(cmdParams[3])) == 'number' then
+              if tonumber(cmdParams[3]) ~= Haste then
+                  Haste = tonumber(cmdParams[3])
+            end
+        end
+        if type(cmdParams[4]) == 'string' then
+            if cmdParams[4] == 'true' then
+                moving = true
+            elseif cmdParams[4] == 'false' then
+                moving = false
+            end
+        end
+        if not midaction() then
+            job_update()
+        end
+    end
+end
+
+-- Check for proper ammo when shooting or weaponskilling
+function check_ammo(spell, action, spellMap, eventArgs)
+    -- Filter ammo checks depending on Unlimited Shot
+    if state.Buff['Unlimited Shot'] then
+        if player.equipment.ammo ~= U_Shot_Ammo[player.equipment.range] then
+            if player.inventory[U_Shot_Ammo[player.equipment.range]] or player.wardrobe[U_Shot_Ammo[player.equipment.range]] then
+                add_to_chat(122,"Unlimited Shot active. Using custom ammo.")
+                equip({ammo=U_Shot_Ammo[player.equipment.range]})
+            elseif player.inventory[DefaultAmmo[player.equipment.range]] or player.wardrobe[DefaultAmmo[player.equipment.range]] then
+                add_to_chat(122,"Unlimited Shot active but no custom ammo available. Using default ammo.")
+                equip({ammo=DefaultAmmo[player.equipment.range]})
+            else
+                add_to_chat(122,"Unlimited Shot active but unable to find any custom or default ammo.")
+            end
+        end
+    else
+        if player.equipment.ammo == U_Shot_Ammo[player.equipment.range] and player.equipment.ammo ~= DefaultAmmo[player.equipment.range] then
+            if DefaultAmmo[player.equipment.range] then
+                if player.inventory[DefaultAmmo[player.equipment.range]] then
+                    add_to_chat(122,"Unlimited Shot not active. Using Default Ammo")
+                    equip({ammo=DefaultAmmo[player.equipment.range]})
+                else
+                    add_to_chat(122,"Default ammo unavailable.  Removing Unlimited Shot ammo.")
+                    equip({ammo=empty})
+                end
+            else
+                add_to_chat(122,"Unable to determine default ammo for current weapon.  Removing Unlimited Shot ammo.")
+                equip({ammo=empty})
+            end
+        elseif player.equipment.ammo == 'empty' then
+            if DefaultAmmo[player.equipment.range] then
+                if player.inventory[DefaultAmmo[player.equipment.range]] then
+                    add_to_chat(122,"Using Default Ammo")
+                    equip({ammo=DefaultAmmo[player.equipment.range]})
+                else
+                    add_to_chat(122,"Default ammo unavailable.  Leaving empty.")
+                end
+            else
+                add_to_chat(122,"Unable to determine default ammo for current weapon.  Leaving empty.")
+            end
+        elseif player.inventory[player.equipment.ammo].count < 10 then
+            add_to_chat(122,"Ammo '"..player.inventory[player.equipment.ammo].shortname.."' running low ("..player.inventory[player.equipment.ammo].count..")")
+        end
+    end
+end
+
+-- Determine whether we have sufficient ammo for the action being attempted.
+function do_bullet_checks(spell, spellMap, eventArgs)
+    local bullet_name
+    local bullet_min_count = 1
+
+    if spell.type == 'WeaponSkill' then
+        if spell.skill == "Marksmanship" then
+            if spell.element == 'None' then
+                -- physical weaponskills
+                if state.WeaponskillMode.value == 'Acc' then
+                    bullet_name = gear.ACCbullet
+                else
+                    bullet_name = gear.WSbullet
+                end
+            else
+                -- magical weaponskills
+                bullet_name = gear.MAbullet
+            end
+        else
+            -- Ignore non-ranged weaponskills
+            return
+        end
+    elseif spell.action_type == 'Ranged Attack' then
+        if state.RangedMode.value == 'Acc' or state.RangedMode == 'HighAcc' then
+            bullet_name = gear.ACCbullet
+        else
+            bullet_name = gear.RAbullet
+        end
+        if buffactive['Double Shot'] then
+            bullet_min_count = 2
+        end
+    end
+
+    local available_bullets = player.inventory[bullet_name] or player.wardrobe[bullet_name]
+
+    -- If no ammo is available, give appropriate warning and end.
+    if not available_bullets then
+        if spell.type == 'WeaponSkill' then
+            if (state.WeaponskillMode.value == 'Acc' and player.equipment.ammo == gear.ACCbullet) or
+            (state.WeaponskillMode.value ~= 'Acc' and players.equipment.ammo == gear.RAbullet) then
+                add_to_chat(104, 'No weaponskill ammo left.  Using what\'s currently equipped (standard ranged bullets: '..player.equipment.ammo..').')
+                return
+            else
+                add_to_chat(104, 'No ammo ('..tostring(bullet_name)..') available for that action.')
+                eventArgs.cancel = true
+                return
+            end
+        end
+    end
+
+    -- Low ammo warning.
+    if state.warned.value == false
+        and available_bullets.count > 1 and available_bullets.count <= options.ammo_warning_limit then
+        local msg = '*****  LOW AMMO WARNING: '..bullet_name..' *****'
+        --local border = string.repeat("*", #msg)
+        local border = ""
+        for i = 1, #msg do
+            border = border .. "*"
+        end
+
+        add_to_chat(104, border)
+        add_to_chat(104, msg)
+        add_to_chat(104, border)
+
+        state.warned:set()
+    elseif available_bullets.count > options.ammo_warning_limit and state.warned then
+        state.warned:reset()
+    end
+end
+
+function update_offense_mode()
+    if player.sub_job == 'NIN' or player.sub_job == 'DNC' then
+        state.CombatForm:set('DW')
+    else
+        state.CombatForm:reset()
+    end
+end
+
+windower.register_event('zone change', 
+    function()
+        if player.sub_job == 'NIN' or player.sub_job == 'DNC' then
+            send_command('gi ugs true')
+        end
+    end
+)
+
+-- Select default macro book on initial load or subjob change.
+function select_default_macro_book()
+    set_macro_page(1, 20)
+end
+
+function set_lockstyle()
+    send_command('wait 2; input /lockstyleset ' .. lockstyleset)
+end
